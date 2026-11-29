@@ -547,6 +547,18 @@ add wave *
 run 200ns
 ```
 
+```
+radix define FSM_State {
+    2'b00 "FETCH"
+    2'b01 "EXEC"
+    2'b10 "LATCH"
+    2'b11 "NEXT"
+    -default binary
+}
+```
+
+Wave에서 state 우클릭 → Radix → FSM_State 선택
+
 이미 `work` 라이브러리가 있으면 `vlib work`은 생략하거나 경고가 나올 수 있습니다.
 
 배치 모드로 한 번에 확인하려면:
