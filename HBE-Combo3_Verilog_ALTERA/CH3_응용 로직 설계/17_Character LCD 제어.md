@@ -319,6 +319,61 @@ end
 assign LCD_E = CLK;
 endmodule
 ```
+위의 로직에서 29~91라인은 VFD를 동작시키기 위한 설정을 하고, 각 라인에 DISPLAY 데이터를 전달시키기 위한 FLOW를 만드는 부분이다. <br>
+VFD를 동작시키기 위한 스테이트 머신은 첫번째 always문에서 구성되며, 처음 Delay 상태에서 FUNCTION SET상태로, 또, DISP_ONOFF,ENTRY_MODE로 바뀌어 VFD를 동작하기 위한 설정을 진행한다. <br>
+또, LINE1, LINE2상태에서VFD에 문자를 DISPLAY하고 DELAY_T에서 일정시간 VFD에서 문자를 DISPLAY한 내용을 유지하였다가 CLEAR_DISP에서 전체의 화면을 초기화 시킨다. <br>
+그리고, 다시 LINE1의 상태로 변경되어 LINE1, LINE2, DELAY_T, CLEAR_DISP의 상태가 순환되도록 구성되어 있다. <br>
+두 번째 always문에서는 위의 스테이트 머신의 상태가 바뀌는 시간을 카운트하는 블록이다. <br>
+각 상태일 때에일정 시간을 카운트(CNT) 한 후, 0으로 초기화 된다. <br>
+여기에서 만들어진 CNT의 값은 처음always 문에서 스테이트 머신의 상태를 바꾸는데 사용된다.
+
+108~347라인은 실제 VFD에 데이터를 보내는 블록이다. FUNCTION_SET, DISP_ONOFF,ENTRY_MODE, CLEAR_DISP는 VFD의 초기 설정을 하는 스테이트인데, <br>
+LCD_RS와 LCD_RW에 0의 값을 출력하고, 해당 설정 데이터를 출력한다. <br>
+LINE1과 LINE2의 상태에서는 각 라인의 첫ADDRESS만 설정하고, 그 후에 DISPLAY하려는 데이터를 출력한다. <br>
+여기에서 설정을 할 때에는 LCD_RS와 LCD_RW가 0의 값을 출력해야 하고, VFD에 문자를 DISPLAY할 때에는 LCD_RW는 마찬가지로 0의 값을 출력해야 하지만, <br>
+LCD_RS는 1의 값을 출력해야 한다는 점에 유의 해야 한다. <br>
+각 라인의 첫 ADDRESS를 설정하는 것도 설정 이기 때문에 LCD_R에는 0을 출력해야한다. <br>
+DISPLAY하려는 데이터는 앞에서 설명한 표시문자세트 표를 참고하면 된다.아래 테스트 벤치 파일이 이 예제를 시뮬레이션을 하기 위해서 예제에서 필요로 하는 입력신호를 생성하기 위한 것이다.
+
+```verilog
+// CH3_VFD_TB.V
+`timescale 1ns / 1ps
+
+module TestBench;
+
+    // input
+    reg RESETN, CLK;
+    // output
+    wire LCD_RW, LCD_RS, LCD_E;
+    wire [7:0] LCD_DATA;
+
+    // Instantiate the U1
+    CH3_VFD U1(RESETN, CLK,
+               LCD_E, LCD_RS, LCD_RW,
+               LCD_DATA);
+
+    // Specify input stimulus
+    initial
+    begin
+        RESETN = 0;
+        CLK = 0;
+        #5 RESETN = 1;
+    end
+
+    always
+    begin
+        CLK = 0;
+        #1;
+        CLK = 1;
+        #1;
+    end
+
+endmodule
+```
+
+이 테스트 벤치 파일은 22~32라인에서 CH3_VFD의 입력 신호인 RESETN과 CLK를 생성하는블록이 구현되어 있다.<br>
+아래 그림은 ModelSim 소프트웨어로 시뮬레이션 한 결과를 나타낸다.
+
 
 
 ```verilog
@@ -808,61 +863,6 @@ module CH3_VFD #(
 
 endmodule
 ```
-
-위의 로직에서 29~91라인은 VFD를 동작시키기 위한 설정을 하고, 각 라인에 DISPLAY 데이터를 전달시키기 위한 FLOW를 만드는 부분이다. <br>
-VFD를 동작시키기 위한 스테이트 머신은 첫번째 always문에서 구성되며, 처음 Delay 상태에서 FUNCTION SET상태로, 또, DISP_ONOFF,ENTRY_MODE로 바뀌어 VFD를 동작하기 위한 설정을 진행한다. <br>
-또, LINE1, LINE2상태에서VFD에 문자를 DISPLAY하고 DELAY_T에서 일정시간 VFD에서 문자를 DISPLAY한 내용을 유지하였다가 CLEAR_DISP에서 전체의 화면을 초기화 시킨다. <br>
-그리고, 다시 LINE1의 상태로 변경되어 LINE1, LINE2, DELAY_T, CLEAR_DISP의 상태가 순환되도록 구성되어 있다. <br>
-두 번째 always문에서는 위의 스테이트 머신의 상태가 바뀌는 시간을 카운트하는 블록이다. <br>
-각 상태일 때에일정 시간을 카운트(CNT) 한 후, 0으로 초기화 된다. <br>
-여기에서 만들어진 CNT의 값은 처음always 문에서 스테이트 머신의 상태를 바꾸는데 사용된다.
-
-108~347라인은 실제 VFD에 데이터를 보내는 블록이다. FUNCTION_SET, DISP_ONOFF,ENTRY_MODE, CLEAR_DISP는 VFD의 초기 설정을 하는 스테이트인데, <br>
-LCD_RS와 LCD_RW에 0의 값을 출력하고, 해당 설정 데이터를 출력한다. <br>
-LINE1과 LINE2의 상태에서는 각 라인의 첫ADDRESS만 설정하고, 그 후에 DISPLAY하려는 데이터를 출력한다. <br>
-여기에서 설정을 할 때에는 LCD_RS와 LCD_RW가 0의 값을 출력해야 하고, VFD에 문자를 DISPLAY할 때에는 LCD_RW는 마찬가지로 0의 값을 출력해야 하지만, <br>
-LCD_RS는 1의 값을 출력해야 한다는 점에 유의 해야 한다. <br>
-각 라인의 첫 ADDRESS를 설정하는 것도 설정 이기 때문에 LCD_R에는 0을 출력해야한다. <br>
-DISPLAY하려는 데이터는 앞에서 설명한 표시문자세트 표를 참고하면 된다.아래 테스트 벤치 파일이 이 예제를 시뮬레이션을 하기 위해서 예제에서 필요로 하는 입력신호를 생성하기 위한 것이다.
-
-```verilog
-// CH3_VFD_TB.V
-`timescale 1ns / 1ps
-
-module TestBench;
-
-    // input
-    reg RESETN, CLK;
-    // output
-    wire LCD_RW, LCD_RS, LCD_E;
-    wire [7:0] LCD_DATA;
-
-    // Instantiate the U1
-    CH3_VFD U1(RESETN, CLK,
-               LCD_E, LCD_RS, LCD_RW,
-               LCD_DATA);
-
-    // Specify input stimulus
-    initial
-    begin
-        RESETN = 0;
-        CLK = 0;
-        #5 RESETN = 1;
-    end
-
-    always
-    begin
-        CLK = 0;
-        #1;
-        CLK = 1;
-        #1;
-    end
-
-endmodule
-```
-
-이 테스트 벤치 파일은 22~32라인에서 CH3_VFD의 입력 신호인 RESETN과 CLK를 생성하는블록이 구현되어 있다.<br>
-아래 그림은 ModelSim 소프트웨어로 시뮬레이션 한 결과를 나타낸다.
 
 <br><br>
 
