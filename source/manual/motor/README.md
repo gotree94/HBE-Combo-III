@@ -13,7 +13,7 @@ set_location_assignment PIN_AB23 -to motor_data[3]
 
 ## VHDL
 
-```
+```vhdl
 library ieee;
 use ieee.std_logic_1164.all;
 
@@ -93,9 +93,117 @@ end hb;
 
 ## Verilog
 
+```verilog
+// CH3_STEP.V
+
+module CH3_STEP(RESETN, CLK, STEP_A, STEP_B, STEP_AN, STEP_BN);
+    input  RESETN, CLK;
+    output STEP_A, STEP_B;
+    output STEP_AN, STEP_BN;
+
+    reg [3:0] BUFF;
+    integer CNT;
+
+    always @(posedge CLK) begin
+        if (~RESETN) begin
+            BUFF = 4'b0000;
+            CNT = 0;
+        end
+        else begin
+            if (CNT >= 3)
+                CNT = 0;
+            else
+                CNT = CNT + 1;
+
+            case (CNT)
+                0 : BUFF = 4'b1100;
+                1 : BUFF = 4'b0110;
+                2 : BUFF = 4'b0011;
+                3 : BUFF = 4'b1001;
+                default : BUFF = 4'b0000;
+            endcase
+        end
+    end
+
+    assign STEP_A  = BUFF[3];
+    assign STEP_B  = BUFF[2];
+    assign STEP_AN = BUFF[1];
+    assign STEP_BN = BUFF[0];
+
+endmodule
+```
+
+```verilog
+// CH3_STEP_EX.V
+
+module CH3_STEP_EX(RESETN, CLK, SENSE, STEP_A, STEP_B, STEP_AN, STEP_BN);
+    input       RESETN, CLK, SENSE;
+    output      STEP_A, STEP_B;
+    output      STEP_AN, STEP_BN;
+
+    reg [3:0]   BUFF;
+    integer     CNT;
+    integer     CNT_SENSE;
+    reg         DIRECTION;
+
+    always @(posedge SENSE) begin
+        if (~RESETN) begin
+            CNT_SENSE = 0;
+            DIRECTION = 1'b0;
+        end
+        else begin
+            if (CNT_SENSE >= 9) begin
+                CNT_SENSE = 0;
+                DIRECTION = ~DIRECTION;
+            end
+            else
+                CNT_SENSE = CNT_SENSE + 1;
+        end
+    end
+
+    always @(posedge CLK) begin
+        if (~RESETN) begin
+            BUFF = 4'b0000;
+            CNT = 0;
+        end
+        else begin
+            if (CNT >= 3)
+                CNT = 0;
+            else
+                CNT = CNT + 1;
+
+            if (DIRECTION) begin
+                case (CNT)
+                    0 : BUFF = 4'b1100;
+                    1 : BUFF = 4'b0110;
+                    2 : BUFF = 4'b0011;
+                    3 : BUFF = 4'b1001;
+                    default : BUFF = 4'b0000;
+                endcase
+            end
+            else begin
+                case (CNT)
+                    0 : BUFF = 4'b1001;
+                    1 : BUFF = 4'b0011;
+                    2 : BUFF = 4'b0110;
+                    3 : BUFF = 4'b1100;
+                    default : BUFF = 4'b0000;
+                endcase
+            end
+        end
+    end
+
+    assign STEP_A  = BUFF[3];
+    assign STEP_B  = BUFF[2];
+    assign STEP_AN = BUFF[1];
+    assign STEP_BN = BUFF[0];
+
+endmodule
+```
+
 * 스위치 1번으로 방향 바꾸기..
 
-```
+```verilog
 // CH3_STEP.V - 하프스텝, 버튼으로 정/역방향 토글
 
 module CH3_STEP(RESETN, CLK, KEY_DIR, STEP_A, STEP_B, STEP_AN, STEP_BN);
