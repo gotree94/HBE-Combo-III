@@ -399,19 +399,19 @@ endmodule
 </div>
 
 ```
-set_location_assignment PIN_N2 -to clk
-set_location_assignment PIN_V4 -to rst
-set_location_assignment PIN_J4 -to vfd_rw
-set_location_assignment PIN_K5 -to vfd_e
-set_location_assignment PIN_J5 -to vfd_rs
-set_location_assignment PIN_K4 -to vfd_data[0]
-set_location_assignment PIN_K3 -to vfd_data[1]
-set_location_assignment PIN_K2 -to vfd_data[2]
-set_location_assignment PIN_K1 -to vfd_data[3]
-set_location_assignment PIN_L3 -to vfd_data[4]
-set_location_assignment PIN_L2 -to vfd_data[5]
-set_location_assignment PIN_K8 -to vfd_data[6]
-set_location_assignment PIN_K7 -to vfd_data[7]
+set_location_assignment PIN_N2 -to CLK
+set_location_assignment PIN_V4 -to RESETN
+set_location_assignment PIN_J4 -to LCD_RW
+set_location_assignment PIN_K5 -to LCD_E
+set_location_assignment PIN_J5 -to LCD_RS
+set_location_assignment PIN_K4 -to LCD_DATA[0]
+set_location_assignment PIN_K3 -to LCD_DATA[1]
+set_location_assignment PIN_K2 -to LCD_DATA[2]
+set_location_assignment PIN_K1 -to LCD_DATA[3]
+set_location_assignment PIN_L3 -to LCD_DATA[4]
+set_location_assignment PIN_L2 -to LCD_DATA[5]
+set_location_assignment PIN_K8 -to LCD_DATA[6]
+set_location_assignment PIN_K7 -to LCD_DATA[7]
 ```
 
 
