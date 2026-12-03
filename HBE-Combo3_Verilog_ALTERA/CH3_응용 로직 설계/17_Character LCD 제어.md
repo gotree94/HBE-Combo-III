@@ -400,7 +400,7 @@ endmodule
 
 ```
 set_location_assignment PIN_N2 -to CLK
-set_location_assignment PIN_V4 -to RESETN
+set_location_assignment PIN_C5 -to RESETN
 set_location_assignment PIN_J4 -to LCD_RW
 set_location_assignment PIN_K5 -to LCD_E
 set_location_assignment PIN_J5 -to LCD_RS
