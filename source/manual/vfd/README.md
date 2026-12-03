@@ -1,5 +1,7 @@
 # VFD
 
+# CLOCK : 09 : 
+
 ## PIN MAP
 
 ```
