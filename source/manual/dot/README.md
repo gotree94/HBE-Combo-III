@@ -33,13 +33,11 @@ set_location_assignment PIN_L21 -to dot_d[10]
 set_location_assignment PIN_K23 -to dot_scan[4]
 set_location_assignment PIN_N2 -to clk_50MHz
 ```
-# dot 프로젝트 MegaWizard 생성 가이드
-
-분석 대상: `D:\github\HBE-Combo-III\source\altera\dot`
+# # dot 프로젝트 MegaWizard 생성 가이드
 
 ## 1. 분석 결과 요약
 
-`dot` 프로젝트에서 Altera MegaWizard로 생성해야 하는 부분은 **`lpm_rom1` 한 개**입니다.
+`dot` 프로젝트에서 Altera MegaWizard로 생성해야 하는 부분은 **`lpm_rom1` 
 
 | 파일 | 역할 | MegaWizard 생성 여부 | 비고 |
 |---|---|---:|---|
