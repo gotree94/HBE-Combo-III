@@ -12,6 +12,16 @@ HBE-Combo III에 장착되어 사용되는 Character LCD는 VFD(Vacuum Fluoresce
 
 앞에서 말한 것처럼 Character LCD는 각 제어신호의 동작 타이밍을 고려해야 한다. 아래 그림은 VFD 모듈의 데이터를 읽고 쓰는 동작에서의 타이밍을 나타내는 그림이다.
 
+| 포트 이름 | 핀 번호 | 하드웨어 설명 | 포트 이름 | 핀 번호 | 하드웨어 설명 |
+|---|---|---|---|---|---|
+| RESETN | C5 | FPGA_RESET | LCD_D[5] | L2 | VFD_D[5] |
+| CLK | N2 | CLK1 | LCD_D[4] | L3 | VFD_D[4] |
+| LCD_RS | J5 | VFD_RS | LCD_D[3] | K1 | VFD_D[3] |
+| LCD_RW | J4 | VFD_RW | LCD_D[2] | K2 | VFD_D[2] |
+| LCD_E | K5 | VFD_E | LCD_D[1] | K3 | VFD_D[1] |
+| LCD_D[7] | K7 | VFD_D[7] | LCD_D[0] | K4 | VFD_D[0] |
+| LCD_D[6] | K8 | VFD_D[6] |  |  |  |
+
 <br><br>
 
 <p align="center"> <img src="../verilog-media/image177.png"> </p>
