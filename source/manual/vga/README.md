@@ -40,8 +40,19 @@ set_location_assignment PIN_B18 -to blue[6]
 set_location_assignment PIN_V4 -to reset
 set_location_assignment PIN_G15 -to red[4]
 ```
+---
 
 ## VDHL
+
+### 640 * 480
+
+* 표준 VGA(640×480@60)와 거의 같지만 total 카운트가 조금 다릅니다.
+
+* 해상도 / 클럭
+   * 활성 해상도: 640 × 480
+   * 픽셀 클럭: 약 25.175 MHz (표준 VGA)
+   * 리프레시: 약 60 Hz (25,175,000 / (795×526) ≈ 60.2 Hz)
+   * 수평 타이밍 (c_h = 0..794, 총 795 픽셀)
 
 ```vhdl
 library ieee;
@@ -295,9 +306,266 @@ port map(
 end hb;
 ```
 
+---
+
+* 1920×1080@60Hz(CEA-861, 픽셀클럭 148.5MHz, H total 2200 / V total 1125, 양극성 동기)
+* 50MHz만으로는 1920×1080@60Hz 출력이 불가능합니다. 
+* 최소 픽셀 클럭이 약 148.5MHz 필요하므로, 50MHz를 PLL로 3배인 150MHz로 올려 사용하는 코드입니다.
+* 1920*1060은 오타로 보고 1920×1080 기준으로 작성했습니다.
+
+```vhdl
+-------------------------------------------------------------------------------
+-- Title      : interface VGA (1920x1080@60Hz)
+-- Description: CEA-861 1080p60 timing, pixel clock 148.5 MHz
+--   H: active 1920, front porch 88, sync 44, back porch 148, total 2200
+--   V: active 1080, front porch  4, sync  5, back porch  36, total 1125
+--   HSync / VSync: positive polarity
+-------------------------------------------------------------------------------
+
+LIBRARY ieee;
+USE ieee.std_logic_1164.ALL;
+USE ieee.numeric_std.ALL;
+
+ENTITY interface_vga IS
+  PORT(
+    reset      	: IN  std_ulogic;         -- reset de l'interface
+    clk		   	: IN  std_ulogic;         -- horloge pixel (148.5 MHz)
+    rgb        	: IN  std_logic_vector(23 DOWNTO 0);  -- 3 couleurs
+    red	     	: OUT std_logic_vector(7 DOWNTO 0);  -- entree 1er dac
+    green	    : OUT std_logic_vector(7 DOWNTO 0);  -- entree 2eme dac
+    blue	    : OUT std_logic_vector(7 DOWNTO 0);  -- entree 3eme dac
+    line_pix   	: OUT std_logic_vector(10 DOWNTO 0);  -- compteur lignes pixels
+    colum_pix  	: OUT std_logic_vector(10 DOWNTO 0);  -- compteur colonnes pixels
+    m1, m2      : OUT std_ulogic;         -- mode select dac
+    blank_n     : OUT std_ulogic;          -- commande DAC
+    sync_n      : OUT std_ulogic;         -- commande DAC
+    sync_t      : OUT std_ulogic;         -- commande DAC
+    video_clk   : OUT std_ulogic;         -- commande DAC
+    vga_vs      : OUT std_ulogic;         -- sur connecteur VGA
+    vga_hs      : OUT std_ulogic          -- sur connecteur VGA
+    );
+END interface_vga;
+
+
+ARCHITECTURE hb OF interface_vga IS
+  SIGNAL video_on_v, video_on_h : std_ulogic;
+BEGIN
+  -- signaux fixes
+  m1 <= '0';
+  m2 <= '0';
+  sync_n <= '1';
+  sync_t <= '0';
+  video_clk <= clk;
+
+  -- transmission immediate
+  red <= rgb(23 DOWNTO 16);
+  green <= rgb(15 DOWNTO 8);
+  blue <= rgb(7 DOWNTO 0);
+
+  timing: PROCESS
+    VARIABLE c_v : natural RANGE 0 TO 1124;   -- 0 .. 1124 (total 1125)
+    VARIABLE c_h : natural RANGE 0 TO 2199;   -- 0 .. 2199 (total 2200)
+  BEGIN
+    WAIT UNTIL rising_edge(clk);
+    IF reset = '1' THEN
+      c_v := 0;
+      c_h := 0;
+    ELSE
+      -- horizontal: count 0 to 2199, then advance vertical
+      IF c_h = 2199 THEN
+        c_h := 0;
+        -- vertical: count 0 to 1124
+        IF c_v = 1124 THEN
+          c_v := 0;
+        ELSE
+          c_v := c_v + 1;
+        END IF;
+      ELSE
+        c_h := c_h + 1;
+      END IF;
+
+      -- synchro horizontale (positive) : 2008 .. 2051
+      IF c_h >= 2008 AND c_h <= 2051 THEN
+        vga_hs <= '1';
+      ELSE
+        vga_hs <= '0';
+      END IF;
+
+      -- synchro verticale (positive) : 1084 .. 1088
+      IF c_v >= 1084 AND c_v <= 1088 THEN
+        vga_vs <= '1';
+      ELSE
+        vga_vs <= '0';
+      END IF;
+
+      -- signal de blank / zone active
+      IF c_h < 1920 THEN
+        video_on_h <= '1';
+        colum_pix <= std_logic_vector(to_unsigned(c_h, 11));
+      ELSE
+        video_on_h <= '0';
+      END IF;
+
+      IF c_v < 1080 THEN
+        video_on_v <= '1';
+        line_pix <= std_logic_vector(to_unsigned(c_v, 11));
+      ELSE
+        video_on_v <= '0';
+      END IF;
+    END IF;
+  END PROCESS timing;
+
+  blank_n <= video_on_h AND video_on_v;
+END hb;
+
+```
+
+```vhdl
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.std_logic_unsigned.all;
+
+-- Test pattern scaled for 1920x1080:
+--   vertical thirds : 0..359 red, 360..719 green, 720..1079 blue
+--   horizontal gradient uses colume(10 downto 3) across the full 1920 pixels
+entity vga_data is
+	port(
+		line		: in std_logic_vector(10 downto 0);
+		colume		: in std_logic_vector(10 downto 0);
+
+		rgb_data	: out std_logic_vector(23 downto 0)
+	);
+end vga_data;
+
+architecture data of vga_data is
+begin
+
+process(line, colume)
+begin
+	rgb_data <= (others => '0');
+
+	if line < 360 then
+		rgb_data(23 downto 16)	<= not colume(10 downto 3);
+		rgb_data(15 downto 8) 	<= (others => '0');
+		rgb_data(7 downto 0) 	<= (others => '0');
+	elsif line < 720 then
+		rgb_data(23 downto 16) 	<= (others => '0');
+		rgb_data(15 downto 8) 	<= colume(10 downto 3);
+		rgb_data(7 downto 0) 	<= (others => '0');
+	elsif line < 1080 then
+		rgb_data(23 downto 16) 	<= (others => '0');
+		rgb_data(15 downto 8) 	<= (others => '0');
+		rgb_data(7 downto 0) 	<= not colume(10 downto 3);
+	end if;
+end process;
+
+end data;
+
+```
+
+```vhdl
+library ieee;
+use ieee.std_logic_1164.all;
+
+-- Top level, retimed for 1920x1080@60Hz (11-bit pixel counters)
+entity vga_test is
+port(
+	clk		: in std_logic;
+	reset	: in std_logic;
+
+	red		: out std_logic_vector(7 downto 0);
+	green	: out std_logic_vector(7 downto 0);
+	blue	: out std_logic_vector(7 downto 0);
+	line	: out std_logic_vector(10 downto 0);
+	colum	: out std_logic_vector(10 downto 0);
+	m1		: out std_logic;
+	m2		: out std_logic;
+	blankn	: out std_logic;
+	syncn	: out std_logic;
+	synct	: out std_logic;
+	vclk	: out std_logic;
+	vsync	: out std_logic;
+	hsync	: out std_logic);
+end vga_test;
+
+architecture hb of vga_test is
+
+component vga_data
+port(
+	line	: in std_logic_vector(10 downto 0);
+	colume	: in std_logic_vector(10 downto 0);
+
+	rgb_data: out std_logic_vector(23 downto 0));
+end component;
+
+component interface_vga
+port(
+	reset	: in std_logic;
+	clk		: in std_logic;
+	rgb		: in std_logic_vector(23 downto 0);
+
+	red		: out std_logic_vector(7 downto 0);
+	green	: out std_logic_vector(7 downto 0);
+	blue	: out std_logic_vector(7 downto 0);
+	line_pix  : out std_logic_vector(10 downto 0);
+	colum_pix : out std_logic_vector(10 downto 0);
+	m1		: out std_logic;
+	m2		: out std_logic;
+	blank_n	: out std_logic;
+	sync_n	: out std_logic;
+	sync_t	: out std_logic;
+	video_clk : out std_logic;
+	vga_vs	: out std_logic;
+	vga_hs	: out std_logic);
+end component;
+
+signal line_data	: std_logic_vector(10 downto 0);
+signal colum_data	: std_logic_vector(10 downto 0);
+signal line_d		: std_logic_vector(10 downto 0);
+signal colum_d		: std_logic_vector(10 downto 0);
+signal rgb_data		: std_logic_vector(23 downto 0);
+
+begin
+
+line_data <= line_d;
+line <= line_d;
+colum_data <= colum_d;
+colum <= colum_d;
+
+data_con	: vga_data
+port map(
+	line => line_data,
+	colume => colum_data,
+	rgb_data => rgb_data);
+
+interface : interface_vga
+port map(
+	reset => reset,
+	clk => clk,
+	rgb => rgb_data,
+	red => red,
+	green => green,
+	blue => blue,
+	line_pix => line_d,
+	colum_pix => colum_d,
+	m1 => m1,
+	m2 => m2,
+	blank_n => blankn,
+	sync_n => syncn,
+	sync_t => synct,
+	video_clk => vclk,
+	vga_vs => vsync,
+	vga_hs => hsync);
+
+end hb;
+```
+
+
+---
 
 ## Verilog
 
+* 1920×1080@60Hz(CEA-861, 픽셀클럭 148.5MHz, H total 2200 / V total 1125, 양극성 동기)
 * 50MHz만으로는 1920×1080@60Hz 출력이 불가능합니다. 
 * 최소 픽셀 클럭이 약 148.5MHz 필요하므로, 50MHz를 PLL로 3배인 150MHz로 올려 사용하는 코드입니다.
 * 1920*1060은 오타로 보고 1920×1080 기준으로 작성했습니다.
