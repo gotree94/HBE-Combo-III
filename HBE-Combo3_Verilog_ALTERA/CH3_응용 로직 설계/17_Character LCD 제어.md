@@ -2,9 +2,13 @@
 
 ## 17.1.  개요
 
-Character LCD는 7-Segment보다 더 많은 양의 문자와 숫자를 표시시켜 줄 수 있는 Display장치이다. 이것은 이전의 데이터를 입력하면 바로 결과가 나타나는 다른 Peripheral과 다르게,동작 시키기 위한 설정이 필요하고, 데이터도 Timing에 맞추어서 전달시켜야 한다. 그 이유는Text LCD에는 액정에 문자를 display하기 위한 컨트롤러가 같이 구성되어 있기 때문에, 이Character LCD에 문자를 표시하기 위해서 이 컨트롤러를 제어해 주는 과정이 필요하다.
+Character LCD는 7-Segment보다 더 많은 양의 문자와 숫자를 표시시켜 줄 수 있는 Display장치이다. <br>
+이것은 이전의 데이터를 입력하면 바로 결과가 나타나는 다른 Peripheral과 다르게,동작 시키기 위한 설정이 필요하고, 데이터도 Timing에 맞추어서 전달시켜야 한다. <br>
+그 이유는Text LCD에는 액정에 문자를 display하기 위한 컨트롤러가 같이 구성되어 있기 때문에, 이Character LCD에 문자를 표시하기 위해서 이 컨트롤러를 제어해 주는 과정이 필요하다.<br>
 
-HBE-Combo III에 장착되어 사용되는 Character LCD는 VFD(Vacuum Fluorescent Display)로 다른 Character LCD와 제어하는 방법은 갖지만 표시 되는 방법이 다르다. 이 VFD는 CRT의 전자총 역할을 하는 필라멘트에서 항시 방출되는 전자를 형광체에 충돌시켜 자체적으로 발광시키는 소자를 사용한다. 예전의 다른 Character LCD와 다르게 하나의 도트마다 자체 발광하여 출력하는 장치라 할 수 있다.
+HBE-Combo III에 장착되어 사용되는 Character LCD는 VFD(Vacuum Fluorescent Display)로 다른 Character LCD와 제어하는 방법은 갖지만 표시 되는 방법이 다르다. <br>
+이 VFD는 CRT의 전자총 역할을 하는 필라멘트에서 항시 방출되는 전자를 형광체에 충돌시켜 자체적으로 발광시키는 소자를 사용한다. <br>
+예전의 다른 Character LCD와 다르게 하나의 도트마다 자체 발광하여 출력하는 장치라 할 수 있다.
 
 앞에서 말한 것처럼 Character LCD는 각 제어신호의 동작 타이밍을 고려해야 한다. 아래 그림은 VFD 모듈의 데이터를 읽고 쓰는 동작에서의 타이밍을 나타내는 그림이다.
 
@@ -14,7 +18,9 @@ HBE-Combo III에 장착되어 사용되는 Character LCD는 VFD(Vacuum Fluoresce
 
 <br><br>
 
-아래 표는 VFD를 사용하기 위한 제어 명령어를 정리한 것이다. VFD 는 명령을 받아서 이를실행하기 위해서는 지정된 시간이 필요하므로,  그 다음의 명령을 보내기 전에 충분히 대기하거나 busy flag을 조사하여 앞에서 전송한 제어 코드의 실행이 완료되었는지의 여부를 확인해야 한다.
+아래 표는 VFD를 사용하기 위한 제어 명령어를 정리한 것이다. <br>
+VFD 는 명령을 받아서 이를실행하기 위해서는 지정된 시간이 필요하므로,  그 다음의 명령을 보내기 전에 충분히 대기하거나 busy flag을 조사하여 <br>
+앞에서 전송한 제어 코드의 실행이 완료되었는지의 여부를 확인해야 한다.
 
 <div align="center">
   
@@ -58,14 +64,14 @@ HBE-Combo III에 장착되어 사용되는 Character LCD는 VFD(Vacuum Fluoresce
 * Data Reading from CG or DDRAMCG-RAM 또는 DDRAM에 데이터를 읽는 동작을 한다.
 
 VFD에 전원을 인가해서 문자를 표시하는 흐름을 순서대로 나열하면 아래와 같다.
-   * ①전원을 투입 한다.
-   * ②Text LCD 모듈이 리셋 되려면 약 50ms가 소요되므로 이 시간 이상을 대기한다.
-   * ③Function set 명령(001xxx00)을 전송한다.
-   * ④Display ON/OFF control 명령(00001xxx)을 전송한다.
-   * ⑤Entry mode set 명령(000001xx)을 전송한다.
-   * ⑥DDRAM address를 전송한다.
-   * ⑦문자 데이터를 연속으로 전송한다.
-   * ⑧필요에 따라 위의 과정을 반복한다.
+   * ① 전원을 투입 한다.
+   * ② Text LCD 모듈이 리셋 되려면 약 50ms가 소요되므로 이 시간 이상을 대기한다.
+   * ③ Function set 명령(001xxx00)을 전송한다.
+   * ④ Display ON/OFF control 명령(00001xxx)을 전송한다.
+   * ⑤ Entry mode set 명령(000001xx)을 전송한다.
+   * ⑥ DDRAM address를 전송한다.
+   * ⑦ 문자 데이터를 연속으로 전송한다.
+   * ⑧ 필요에 따라 위의 과정을 반복한다.
 
 * DD-RAM 어드레스DD-RAM은 표시될 각 문자의 ASCII 코드 데이터가 저장되어 있는 메모리로 모두 80개의 번지가 있는데, 화면의 각 행과 열의 위치에는 고유한 Address 값이 부여된다. 그런데, 각 행과행 사이의 어드레스가 연속하여 있지 않으므로 주의하여야 한다. 표시 문자의 위치에 대한DD-RAM의 어드레스는 아래 표와 같다.
 
@@ -89,7 +95,8 @@ VFD에 전원을 인가해서 문자를 표시하는 흐름을 순서대로 나�
 
 ## 17.2.  기본 제어
 
-아래 예제는 VFD에 “This is Verilog HDL Text LCD Example” 문자를 표시하는 예제이다. 이 예제에서는 초기화를 위한 RESETN 신호와 100Hz의 클럭의 입력을 받아 VFD에 데이터를 출력하도록 구성되어 있다.
+아래 예제는 VFD에 “This is Verilog HDL Text LCD Example” 문자를 표시하는 예제이다. <br>
+이 예제에서는 초기화를 위한 RESETN 신호와 100Hz의 클럭의 입력을 받아 VFD에 데이터를 출력하도록 구성되어 있다.
 
 ```verilog
 // CH3_VFD.V
@@ -295,9 +302,21 @@ assign LCD_E = CLK;
 endmodule
 ```
 
-위의 로직에서 29~91라인은 VFD를 동작시키기 위한 설정을 하고, 각 라인에 DISPLAY 데이터를 전달시키기 위한 FLOW를 만드는 부분이다. VFD를 동작시키기 위한 스테이트 머신은 첫번째 always문에서 구성되며, 처음 Delay 상태에서 FUNCTION SET상태로, 또, DISP_ONOFF,ENTRY_MODE로 바뀌어 VFD를 동작하기 위한 설정을 진행한다. 또, LINE1, LINE2상태에서VFD에 문자를 DISPLAY하고 DELAY_T에서 일정시간 VFD에서 문자를 DISPLAY한 내용을 유지하였다가 CLEAR_DISP에서 전체의 화면을 초기화 시킨다. 그리고, 다시 LINE1의 상태로 변경되어 LINE1, LINE2, DELAY_T, CLEAR_DISP의 상태가 순환되도록 구성되어 있다. 두 번째 always문에서는 위의 스테이트 머신의 상태가 바뀌는 시간을 카운트하는 블록이다. 각 상태일 때에일정 시간을 카운트(CNT) 한 후, 0으로 초기화 된다. 여기에서 만들어진 CNT의 값은 처음always 문에서 스테이트 머신의 상태를 바꾸는데 사용된다.
+위의 로직에서 29~91라인은 VFD를 동작시키기 위한 설정을 하고, 각 라인에 DISPLAY 데이터를 전달시키기 위한 FLOW를 만드는 부분이다. <br>
+VFD를 동작시키기 위한 스테이트 머신은 첫번째 always문에서 구성되며, 처음 Delay 상태에서 FUNCTION SET상태로, 또, DISP_ONOFF,ENTRY_MODE로 바뀌어 VFD를 동작하기 위한 설정을 진행한다. <br>
+또, LINE1, LINE2상태에서VFD에 문자를 DISPLAY하고 DELAY_T에서 일정시간 VFD에서 문자를 DISPLAY한 내용을 유지하였다가 CLEAR_DISP에서 전체의 화면을 초기화 시킨다. <br>
+그리고, 다시 LINE1의 상태로 변경되어 LINE1, LINE2, DELAY_T, CLEAR_DISP의 상태가 순환되도록 구성되어 있다. <br>
+두 번째 always문에서는 위의 스테이트 머신의 상태가 바뀌는 시간을 카운트하는 블록이다. <br>
+각 상태일 때에일정 시간을 카운트(CNT) 한 후, 0으로 초기화 된다. <br>
+여기에서 만들어진 CNT의 값은 처음always 문에서 스테이트 머신의 상태를 바꾸는데 사용된다.
 
-108~347라인은 실제 VFD에 데이터를 보내는 블록이다. FUNCTION_SET, DISP_ONOFF,ENTRY_MODE, CLEAR_DISP는 VFD의 초기 설정을 하는 스테이트인데, LCD_RS와 LCD_RW에 0의 값을 출력하고, 해당 설정 데이터를 출력한다. LINE1과 LINE2의 상태에서는 각 라인의 첫ADDRESS만 설정하고, 그 후에 DISPLAY하려는 데이터를 출력한다. 여기에서 설정을 할 때에는 LCD_RS와 LCD_RW가 0의 값을 출력해야 하고, VFD에 문자를 DISPLAY할 때에는 LCD_RW는 마찬가지로 0의 값을 출력해야 하지만, LCD_RS는 1의 값을 출력해야 한다는 점에 유의 해야 한다. 각 라인의 첫 ADDRESS를 설정하는 것도 설정 이기 때문에 LCD_R에는 0을 출력해야한다. DISPLAY하려는 데이터는 앞에서 설명한 표시문자세트 표를 참고하면 된다.아래 테스트 벤치 파일이 이 예제를 시뮬레이션을 하기 위해서 예제에서 필요로 하는 입력신호를 생성하기 위한 것이다.
+108~347라인은 실제 VFD에 데이터를 보내는 블록이다. FUNCTION_SET, DISP_ONOFF,ENTRY_MODE, CLEAR_DISP는 VFD의 초기 설정을 하는 스테이트인데, <br>
+LCD_RS와 LCD_RW에 0의 값을 출력하고, 해당 설정 데이터를 출력한다. <br>
+LINE1과 LINE2의 상태에서는 각 라인의 첫ADDRESS만 설정하고, 그 후에 DISPLAY하려는 데이터를 출력한다. <br>
+여기에서 설정을 할 때에는 LCD_RS와 LCD_RW가 0의 값을 출력해야 하고, VFD에 문자를 DISPLAY할 때에는 LCD_RW는 마찬가지로 0의 값을 출력해야 하지만, <br>
+LCD_RS는 1의 값을 출력해야 한다는 점에 유의 해야 한다. <br>
+각 라인의 첫 ADDRESS를 설정하는 것도 설정 이기 때문에 LCD_R에는 0을 출력해야한다. <br>
+DISPLAY하려는 데이터는 앞에서 설명한 표시문자세트 표를 참고하면 된다.아래 테스트 벤치 파일이 이 예제를 시뮬레이션을 하기 위해서 예제에서 필요로 하는 입력신호를 생성하기 위한 것이다.
 
 ```verilog
 // CH3_VFD_TB.V
@@ -335,7 +354,8 @@ module TestBench;
 endmodule
 ```
 
-이 테스트 벤치 파일은 22~32라인에서 CH3_VFD의 입력 신호인 RESETN과 CLK를 생성하는블록이 구현되어 있다.아래 그림은 ModelSim 소프트웨어로 시뮬레이션 한 결과를 나타낸다.
+이 테스트 벤치 파일은 22~32라인에서 CH3_VFD의 입력 신호인 RESETN과 CLK를 생성하는블록이 구현되어 있다.<br>
+아래 그림은 ModelSim 소프트웨어로 시뮬레이션 한 결과를 나타낸다.
 
 <br><br>
 
@@ -343,7 +363,8 @@ endmodule
 
 <br><br>
 
-이 예제를 HBE-Combo III에서 동작시키기 위해서는 아래 표와 같이 핀 설정을 해 주어야 한다.위의 로직에서 사용된 RESETN과 CLK의 입력은 각각 FPGA_RESET과 CLK의 입력을 설정하고,LCD_RS, LCD_RW, LCD_D의 출력 신호는 VFD의 해당 핀에 연결한다.
+이 예제를 HBE-Combo III에서 동작시키기 위해서는 아래 표와 같이 핀 설정을 해 주어야 한다.<br>
+위의 로직에서 사용된 RESETN과 CLK의 입력은 각각 FPGA_RESET과 CLK의 입력을 설정하고,LCD_RS, LCD_RW, LCD_D의 출력 신호는 VFD의 해당 핀에 연결한다.
 
 <div align="center">
   
