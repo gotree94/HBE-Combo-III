@@ -919,4 +919,384 @@ end a;
 
 ## Verilog
 
+```verilog
+`timescale 1ns/1ps
+
+module audio_setup (
+    input  wire resetn,
+    input  wire clk,
+    output wire codec_mode,
+    output reg  codec_sclk,
+    output reg  codec_csn,
+    output wire codec_sdin
+);
+
+    localparam [6:0] AD_LEFT_LIN_VOL             = 7'b0000000;
+    localparam [6:0] AD_RIGHT_LIN_VOL            = 7'b0000001;
+    localparam [6:0] AD_LEFT_HEAD_VOL            = 7'b0000010;
+    localparam [6:0] AD_RIGHT_HEAD_VOL           = 7'b0000011;
+    localparam [6:0] AD_ANALOG_PATH              = 7'b0000100;
+    localparam [6:0] AD_DIGITAL_PATH             = 7'b0000101;
+    localparam [6:0] AD_POWER_DOWN               = 7'b0000110;
+    localparam [6:0] AD_DIGITAL_INTERFACE_FORMAT = 7'b0000111;
+    localparam [6:0] AD_SAMPLE_RATE              = 7'b0001000;
+    localparam [6:0] AD_DIGITAL_INTERFACE_ACT    = 7'b0001001;
+    localparam [6:0] AD_RESET_REG                = 7'b0001111;
+
+    wire [15:0] reg_left_lin_vol;
+    wire [15:0] reg_right_lin_vol;
+    wire [15:0] reg_left_head_vol;
+    wire [15:0] reg_right_head_vol;
+    wire [15:0] reg_analog_path;
+    wire [15:0] reg_digital_path;
+    wire [15:0] reg_power_down;
+    wire [15:0] reg_digital_interface_format;
+    wire [15:0] reg_sample_rate;
+    wire [15:0] reg_digital_interface_act;
+    wire [15:0] reg_reset_reg;
+
+    reg [12:0] cnt_clk;
+    reg [15:0] shft_reg;
+
+    assign codec_mode = 1'b1;
+
+    assign reg_left_lin_vol             = {AD_LEFT_LIN_VOL, 1'b0, 1'b0, 2'b00, 5'b10111};
+    assign reg_right_lin_vol            = {AD_RIGHT_LIN_VOL, 1'b0, 1'b0, 2'b00, 5'b10111};
+    assign reg_left_head_vol            = {AD_LEFT_HEAD_VOL, 1'b0, 1'b1, 7'b1111001};
+    assign reg_right_head_vol           = {AD_RIGHT_HEAD_VOL, 1'b0, 1'b1, 7'b1111001};
+    assign reg_analog_path              = {AD_ANALOG_PATH, 4'b0000, 2'b10, 1'b1, 1'b0, 1'b0};
+    assign reg_digital_path             = {AD_DIGITAL_PATH, 9'b000000000};
+    assign reg_power_down               = {AD_POWER_DOWN, 1'b0, 6'b000000, 1'b0, 1'b1};
+    assign reg_digital_interface_format = {AD_DIGITAL_INTERFACE_FORMAT, 2'b00, 7'b1010011};
+    assign reg_sample_rate              = {AD_SAMPLE_RATE, 1'b0, 2'b00, 5'b00110, 1'b1};
+    assign reg_digital_interface_act    = {AD_DIGITAL_INTERFACE_ACT, 9'b011000001};
+    assign reg_reset_reg                = {AD_RESET_REG, 9'b000000000};
+
+    always @(posedge clk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            cnt_clk <= 13'd0;
+        end else if (cnt_clk == 13'b1010111111111) begin
+            cnt_clk <= cnt_clk;
+        end else begin
+            cnt_clk <= cnt_clk + 13'd1;
+        end
+    end
+
+    always @(posedge clk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            codec_csn <= 1'b1;
+        end else if (cnt_clk == 13'b1010111111111) begin
+            codec_csn <= 1'b1;
+        end else if (cnt_clk[8:0] > 9'b111111000) begin
+            codec_csn <= 1'b1;
+        end else begin
+            codec_csn <= 1'b0;
+        end
+    end
+
+    always @(posedge clk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            codec_sclk <= 1'b0;
+        end else if (cnt_clk[4:0] < 5'b10000) begin
+            codec_sclk <= 1'b0;
+        end else begin
+            codec_sclk <= 1'b1;
+        end
+    end
+
+    always @(posedge clk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            shft_reg <= 16'd0;
+        end else if (cnt_clk[4:0] == 5'b11111) begin
+            shft_reg[15:1] <= shft_reg[14:0];
+        end else if (cnt_clk[8:0] == 9'd0) begin
+            case (cnt_clk[12:9])
+                4'b0000: shft_reg <= reg_reset_reg;
+                4'b0001: shft_reg <= reg_left_lin_vol;
+                4'b0010: shft_reg <= reg_right_lin_vol;
+                4'b0011: shft_reg <= reg_left_head_vol;
+                4'b0100: shft_reg <= reg_right_head_vol;
+                4'b0101: shft_reg <= reg_analog_path;
+                4'b0110: shft_reg <= reg_digital_path;
+                4'b0111: shft_reg <= reg_power_down;
+                4'b1000: shft_reg <= reg_digital_interface_format;
+                4'b1001: shft_reg <= reg_sample_rate;
+                4'b1010: shft_reg <= reg_digital_interface_act;
+                default: shft_reg <= 16'hFFFF;
+            endcase
+        end
+    end
+
+    assign codec_sdin = shft_reg[15];
+
+endmodule
+```
+
+```verilog
+`timescale 1ps/1ps
+
+module audio_clk (
+    input  wire inclk0,
+    output wire c0
+);
+
+    wire [5:0] sub_wire0;
+    wire       sub_wire1;
+    wire       sub_wire2;
+    wire [1:0] sub_wire3;
+    wire [0:0] sub_wire4;
+
+    assign sub_wire2 = inclk0;
+    assign sub_wire4 = 1'b0;
+    assign sub_wire3 = {sub_wire4, sub_wire2};
+    assign sub_wire1 = sub_wire0[0];
+    assign c0 = sub_wire1;
+
+    altpll #(
+        .clk0_divide_by(25),
+        .clk0_duty_cycle(50),
+        .clk0_multiply_by(6),
+        .clk0_phase_shift("0"),
+        .compensate_clock("CLK0"),
+        .inclk0_input_frequency(20000),
+        .intended_device_family("Cyclone II"),
+        .lpm_type("altpll"),
+        .operation_mode("NORMAL"),
+        .pll_type("FAST"),
+        .port_activeclock("PORT_UNUSED"),
+        .port_areset("PORT_UNUSED"),
+        .port_clkbad0("PORT_UNUSED"),
+        .port_clkbad1("PORT_UNUSED"),
+        .port_clkloss("PORT_UNUSED"),
+        .port_clkswitch("PORT_UNUSED"),
+        .port_fbin("PORT_UNUSED"),
+        .port_inclk0("PORT_USED"),
+        .port_inclk1("PORT_UNUSED"),
+        .port_locked("PORT_UNUSED"),
+        .port_pfdena("PORT_UNUSED"),
+        .port_pllena("PORT_UNUSED"),
+        .port_scanaclr("PORT_UNUSED"),
+        .port_scanclk("PORT_UNUSED"),
+        .port_scandata("PORT_UNUSED"),
+        .port_scandataout("PORT_UNUSED"),
+        .port_scandone("PORT_UNUSED"),
+        .port_scanread("PORT_UNUSED"),
+        .port_scanwrite("PORT_UNUSED"),
+        .port_clk0("PORT_USED"),
+        .port_clk1("PORT_UNUSED"),
+        .port_clk2("PORT_UNUSED"),
+        .port_clk3("PORT_UNUSED"),
+        .port_clk4("PORT_UNUSED"),
+        .port_clk5("PORT_UNUSED"),
+        .port_clkena0("PORT_UNUSED"),
+        .port_clkena1("PORT_UNUSED"),
+        .port_clkena2("PORT_UNUSED"),
+        .port_clkena3("PORT_UNUSED"),
+        .port_clkena4("PORT_UNUSED"),
+        .port_clkena5("PORT_UNUSED"),
+        .port_enable0("PORT_UNUSED"),
+        .port_enable1("PORT_UNUSED"),
+        .port_extclk0("PORT_UNUSED"),
+        .port_extclk1("PORT_UNUSED"),
+        .port_extclk2("PORT_UNUSED"),
+        .port_extclk3("PORT_UNUSED"),
+        .port_extclkena0("PORT_UNUSED"),
+        .port_extclkena1("PORT_UNUSED"),
+        .port_extclkena2("PORT_UNUSED"),
+        .port_extclkena3("PORT_UNUSED"),
+        .port_sclkout0("PORT_UNUSED"),
+        .port_sclkout1("PORT_UNUSED")
+    ) altpll_component (
+        .inclk(sub_wire3),
+        .clk  (sub_wire0)
+    );
+
+endmodule
+```
+
+```verilog
+`timescale 1ns/1ps
+
+module audio_input (
+    input  wire        resetn,
+    input  wire        codec_dout,
+    input  wire        codec_lrcout,
+    input  wire        codec_bclk,
+    output reg  [31:0] audio_din,
+    output reg         audio_din_en
+);
+
+    reg        din_en;
+    reg [5:0]  din_cnt;
+    reg [31:0] din_buff;
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            din_en <= 1'b0;
+        end else if (codec_lrcout == 1'b1) begin
+            din_en <= 1'b1;
+        end else if (din_cnt == 6'd32) begin
+            din_en <= 1'b0;
+        end
+    end
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            din_cnt <= 6'd0;
+        end else if (din_en == 1'b1) begin
+            if (din_cnt == 6'd32) begin
+                din_cnt <= 6'd0;
+            end else begin
+                din_cnt <= din_cnt + 6'd1;
+            end
+        end else begin
+            din_cnt <= 6'd0;
+        end
+    end
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            din_buff <= 32'd0;
+        end else if (din_en == 1'b1) begin
+            din_buff <= {din_buff[30:0], codec_dout};
+        end else begin
+            din_buff <= 32'd0;
+        end
+    end
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            audio_din <= 32'd0;
+        end else if (din_cnt == 6'd32) begin
+            audio_din <= din_buff;
+        end
+    end
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            audio_din_en <= 1'b0;
+        end else if (din_cnt == 6'd32) begin
+            audio_din_en <= 1'b1;
+        end else begin
+            audio_din_en <= 1'b0;
+        end
+    end
+
+endmodule
+```
+
+```verilog
+`timescale 1ns/1ps
+
+module audio_interface (
+    input  wire        resetn,
+    input  wire        clk,
+    output wire        codec_mode,
+    output wire        codec_sclk,
+    output wire        codec_csn,
+    output wire        codec_sdin,
+    output wire        codec_din,
+    input  wire        codec_dout,
+    input  wire        codec_lrcin,
+    input  wire        codec_lrcout,
+    input  wire        codec_bclk,
+    output wire [31:0] audio_din,
+    output wire        audio_din_en,
+    output wire        audio_dout_en,
+    input  wire [31:0] audio_dout
+);
+
+    assign audio_dout_en = codec_lrcin;
+
+    audio_setup u0 (
+        .resetn     (resetn),
+        .clk        (clk),
+        .codec_mode (codec_mode),
+        .codec_sclk (codec_sclk),
+        .codec_csn  (codec_csn),
+        .codec_sdin (codec_sdin)
+    );
+
+    audio_input u1 (
+        .resetn       (resetn),
+        .codec_dout   (codec_dout),
+        .codec_lrcout (codec_lrcout),
+        .codec_bclk   (codec_bclk),
+        .audio_din    (audio_din),
+        .audio_din_en (audio_din_en)
+    );
+
+    audio_output u2 (
+        .resetn     (resetn),
+        .codec_din  (codec_din),
+        .codec_lrcin(codec_lrcin),
+        .codec_bclk (codec_bclk),
+        .audio_dout (audio_dout)
+    );
+
+endmodule
+```
+
+```verilog
+`timescale 1ns/1ps
+
+module audio_output (
+    input  wire        resetn,
+    output reg         codec_din,
+    input  wire        codec_lrcin,
+    input  wire        codec_bclk,
+    input  wire [31:0] audio_dout
+);
+
+    reg [31:0] dout_buff;
+    reg        dout_en;
+    reg [4:0]  dout_cnt;
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            dout_buff <= 32'd0;
+        end else if (codec_lrcin == 1'b1) begin
+            dout_buff <= audio_dout;
+        end else if (dout_en == 1'b1) begin
+            dout_buff <= {dout_buff[30:0], 1'b0};
+        end
+    end
+
+    always @(negedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            codec_din <= 1'b0;
+        end else begin
+            codec_din <= dout_buff[31];
+        end
+    end
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            dout_en <= 1'b0;
+        end else if (codec_lrcin == 1'b1) begin
+            dout_en <= 1'b1;
+        end else if (dout_cnt == 5'd31) begin
+            dout_en <= 1'b0;
+        end
+    end
+
+    always @(posedge codec_bclk or negedge resetn) begin
+        if (resetn == 1'b0) begin
+            dout_cnt <= 5'd0;
+        end else if (dout_en == 1'b1) begin
+            if (dout_cnt == 5'd31) begin
+                dout_cnt <= 5'd0;
+            end else begin
+                dout_cnt <= dout_cnt + 5'd1;
+            end
+        end else begin
+            dout_cnt <= 5'd0;
+        end
+    end
+
+endmodule
+```
+
+
+
 
