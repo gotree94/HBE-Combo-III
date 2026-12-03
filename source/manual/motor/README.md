@@ -201,6 +201,51 @@ module CH3_STEP_EX(RESETN, CLK, SENSE, STEP_A, STEP_B, STEP_AN, STEP_BN);
 endmodule
 ```
 
+* 역방향
+
+```verilog
+//            case (CNT)
+//                0 : BUFF = 4'b1100;
+//                1 : BUFF = 4'b0110;
+//                2 : BUFF = 4'b0011;
+//                3 : BUFF = 4'b1001;
+//                default : BUFF = 4'b0000;
+//            endcase
+            case (CNT)
+                0 : BUFF = 4'b1100;
+                1 : BUFF = 4'b1001;
+                2 : BUFF = 4'b0011;
+                3 : BUFF = 4'b0110;
+                default : BUFF = 4'b0000;
+            endcase
+```
+
+* 부드럽 : 500Hz
+
+```verilog
+    always @(posedge CLK) begin
+        if (~RESETN) begin
+            BUFF = 4'b0000;
+            CNT  = 0;
+        end
+        else begin
+            CNT = (CNT >= 7) ? 0 : CNT + 1;
+
+            case (CNT)
+                0 : BUFF = 4'b1100;   // A+B
+                1 : BUFF = 4'b0100;   // B
+                2 : BUFF = 4'b0110;   // B+AN
+                3 : BUFF = 4'b0010;   // AN
+                4 : BUFF = 4'b0011;   // AN+BN
+                5 : BUFF = 4'b0001;   // BN
+                6 : BUFF = 4'b1001;   // BN+A
+                7 : BUFF = 4'b1000;   // A
+                default : BUFF = 4'b0000;
+            endcase
+        end
+    end
+```
+
 * 스위치 1번으로 방향 바꾸기..
 
 ```verilog
