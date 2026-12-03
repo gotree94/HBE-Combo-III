@@ -11,9 +11,41 @@ set_location_assignment PIN_W4 -to key[3]
 set_location_assignment PIN_W3 -to key[4]
 set_location_assignment PIN_W2 -to key[5]
 set_location_assignment PIN_K6 -to piezo
+set_location_assignment PIN_C5 -to RESETN
 ```
 
 ## Verilog
+
+
+```verilog
+// CH3_PIEZO.V
+
+module CH3_PIEZO(RESETN, CLK, PIEZO);
+    input  RESETN, CLK;
+    output PIEZO;
+
+    reg BUFF;
+    integer CNT_SOUND;
+
+    always @(posedge CLK) begin
+        if (~RESETN) begin
+            BUFF = 1'b0;
+            CNT_SOUND = 0;
+        end
+        else begin
+            if (CNT_SOUND >= 190) begin
+                CNT_SOUND = 0;
+                BUFF = ~BUFF;
+            end
+            else
+                CNT_SOUND = CNT_SOUND + 1;
+        end
+    end
+
+    assign PIEZO = BUFF;
+
+endmodule
+```
 
 ```verilog
 // CH3_PIEZO_EX.V
