@@ -110,41 +110,118 @@ endmodule
 이 예제는 아래와 같이 테스트 벤치 파일을 작성하여 시뮬레이션 할 수 있다.
 
 ```verilog
-// CH3_STEP.V
+// TB_CH3_STEP.V
 
-module CH3_STEP(RESETN, CLK, STEP_A, STEP_B, STEP_AN, STEP_BN);
-    input  RESETN, CLK;
-    output STEP_A, STEP_B;
-    output STEP_AN, STEP_BN;
+`timescale 1ns/1ps
 
-    reg [3:0] BUFF;
-    integer CNT;
+module TB_CH3_STEP;
+
+    // ---- DUT 연결 신호 ------------------------------------------------
+    reg  RESETN;
+    reg  CLK;
+    wire STEP_A, STEP_B, STEP_AN, STEP_BN;
+
+    CH3_STEP U_DUT (
+        .RESETN  (RESETN),
+        .CLK     (CLK),
+        .STEP_A  (STEP_A),
+        .STEP_B  (STEP_B),
+        .STEP_AN (STEP_AN),
+        .STEP_BN (STEP_BN)
+    );
+
+    // ---- 클럭 생성 (주기 20ns) ------------------------------------------
+    parameter PERIOD = 20;
+    initial CLK = 1'b0;
+    always #(PERIOD/2) CLK = ~CLK;
+
+    // ---- 기대값 모델 ----------------------------------------------------
+    // 리셋 직후 첫 클럭부터: 0110 -> 0011 -> 1001 -> 1100 -> 0110 ...
+    // (DUT가 CNT를 먼저 증가시킨 뒤 case를 수행하므로 CNT=1부터 출력됨)
+    reg [3:0] expected;
+    integer   step;
+    reg       started;     // 첫 클럭 이후부터 비교 시작
+    integer   errors;
+    integer   checks;
+
+    initial begin
+        expected = 4'b0000;
+        step     = 0;
+        started  = 1'b0;
+        errors   = 0;
+        checks   = 0;
+    end
 
     always @(posedge CLK) begin
+        started <= 1'b1;
         if (~RESETN) begin
-            BUFF = 4'b0000;
-            CNT = 0;
+            expected <= 4'b0000;
+            step     <= 0;
         end
         else begin
-            if (CNT >= 3)
-                CNT = 0;
-            else
-                CNT = CNT + 1;
-
-            case (CNT)
-                0 : BUFF = 4'b1100;
-                1 : BUFF = 4'b0110;
-                2 : BUFF = 4'b0011;
-                3 : BUFF = 4'b1001;
-                default : BUFF = 4'b0000;
+            case (step % 4)
+                0 : expected <= 4'b0110;
+                1 : expected <= 4'b0011;
+                2 : expected <= 4'b1001;
+                3 : expected <= 4'b1100;
             endcase
+            step <= step + 1;
         end
     end
 
-    assign STEP_A  = BUFF[3];
-    assign STEP_B  = BUFF[2];
-    assign STEP_AN = BUFF[1];
-    assign STEP_BN = BUFF[0];
+    // ---- 자동 비교 (클럭 하강 에지에서 샘플링) ---------------------------
+    wire [3:0] actual = {STEP_A, STEP_B, STEP_AN, STEP_BN};
+
+    always @(negedge CLK) begin
+        if (started) begin
+            checks = checks + 1;
+            if (actual !== expected) begin
+                errors = errors + 1;
+                $display("[ERROR] t=%0t  RESETN=%b  expected=%b  actual=%b",
+                         $time, RESETN, expected, actual);
+            end
+        end
+    end
+
+    // ---- 출력 모니터 ----------------------------------------------------
+    initial begin
+        $display("  time(ns)  RESETN  A B AN BN");
+        $monitor("%9t    %b     %b %b  %b  %b",
+                 $time, RESETN, STEP_A, STEP_B, STEP_AN, STEP_BN);
+    end
+
+    // ---- 자극(Stimulus) -------------------------------------------------
+    initial begin
+        // 파형 저장 (SimVision/GTKWave/ModelSim 공통으로 볼 수 있는 VCD)
+        $dumpfile("TB_CH3_STEP.vcd");
+        $dumpvars(0, TB_CH3_STEP);
+
+        // 1) 초기 리셋
+        RESETN = 1'b0;
+        repeat (3) @(negedge CLK);
+        RESETN = 1'b1;
+
+        // 2) 정상 동작: 4상 시퀀스 3회전 이상 확인
+        repeat (14) @(negedge CLK);
+
+        // 3) 동작 중 리셋 -> 출력 0000으로 돌아가는지 확인
+        RESETN = 1'b0;
+        repeat (2) @(negedge CLK);
+        RESETN = 1'b1;
+
+        // 4) 리셋 해제 후 시퀀스가 처음(0110)부터 다시 시작하는지 확인
+        repeat (14) @(negedge CLK);
+
+        // 5) 결과 출력
+        $display("--------------------------------------------");
+        $display(" checks = %0d, errors = %0d", checks, errors);
+        if (errors == 0)
+            $display(" RESULT : PASS");
+        else
+            $display(" RESULT : FAIL");
+        $display("--------------------------------------------");
+        $finish;
+    end
 
 endmodule
 ```
