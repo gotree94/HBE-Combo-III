@@ -398,4 +398,22 @@ endmodule
 
 </div>
 
+```
+set_location_assignment PIN_N2 -to clk
+set_location_assignment PIN_V4 -to rst
+set_location_assignment PIN_J4 -to vfd_rw
+set_location_assignment PIN_K5 -to vfd_e
+set_location_assignment PIN_J5 -to vfd_rs
+set_location_assignment PIN_K4 -to vfd_data[0]
+set_location_assignment PIN_K3 -to vfd_data[1]
+set_location_assignment PIN_K2 -to vfd_data[2]
+set_location_assignment PIN_K1 -to vfd_data[3]
+set_location_assignment PIN_L3 -to vfd_data[4]
+set_location_assignment PIN_L2 -to vfd_data[5]
+set_location_assignment PIN_K8 -to vfd_data[6]
+set_location_assignment PIN_K7 -to vfd_data[7]
+```
+
+
+
 핀 설정 후 컴파일 한다. 먼저 HBE-Combo III 장비에서 클럭의 입력은 100Hz 로 설정하고,위에서 생성된 프로그래밍 파일을 다운로딩 하여 그 동작을 살펴보자.  그리고, 로직을변경하여 VFD 에 DISPLAY 되는 데이터를 바꾸어보자.
