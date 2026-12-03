@@ -232,37 +232,37 @@ begin
                 begin
                     LCD_RW = 1'b0;
                     case (CNT)
-                        0 :
+                        0 : // 1번째 줄 주소 지정 (RS=0)
                             begin
                                 LCD_RS = 1'b0;
                                 LCD_DATA = 8'b10000000;
                             end
-                        1 :
+                        1 : //공백
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b00100000; //
                             end
-                        2 :
+                        2 : //T
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b01010100; // T
                             end
-                        3 :
+                        3 : //h (소문자)
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b01101000; // H
                             end
-                        15 :
+                        15 : //공백
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b00100000; //
                             end
-                        16 :
+                        16 : //공백
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b00100000; //
                             end
-                        default :
+                        default : //공백
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b00100000;
@@ -273,22 +273,22 @@ begin
                 begin
                     LCD_RW = 1'b0;
                     case (CNT)
-                        0 :
+                        0 : //2번째 줄 주소 지정 (RS=0)
                             begin
                                 LCD_RS = 1'b0;
                                 LCD_DATA = 8'b11000000;
                             end
-                        1 :
+                        1 : //T
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b01010100; // T
                             end
-                        16 :
+                        16 : //l (소문자 엘)
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b01101100; // E
                             end
-                        default :
+                        default : //e x 14
                             begin
                                 LCD_RS = 1'b1;
                                 LCD_DATA = 8'b01100101;
