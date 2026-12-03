@@ -133,6 +133,26 @@ module CH3_STEP(RESETN, CLK, STEP_A, STEP_B, STEP_AN, STEP_BN);
 endmodule
 ```
 
+* 역방향
+
+```verilog
+//            case (CNT)
+//                0 : BUFF = 4'b1100;
+//                1 : BUFF = 4'b0110;
+//                2 : BUFF = 4'b0011;
+//                3 : BUFF = 4'b1001;
+//                default : BUFF = 4'b0000;
+//            endcase
+            case (CNT)
+                0 : BUFF = 4'b1100;
+                1 : BUFF = 4'b1001;
+                2 : BUFF = 4'b0011;
+                3 : BUFF = 4'b0110;
+                default : BUFF = 4'b0000;
+            endcase
+```
+
+
 ```verilog
 // CH3_STEP_EX.V
 
@@ -199,25 +219,6 @@ module CH3_STEP_EX(RESETN, CLK, SENSE, STEP_A, STEP_B, STEP_AN, STEP_BN);
     assign STEP_BN = BUFF[0];
 
 endmodule
-```
-
-* 역방향
-
-```verilog
-//            case (CNT)
-//                0 : BUFF = 4'b1100;
-//                1 : BUFF = 4'b0110;
-//                2 : BUFF = 4'b0011;
-//                3 : BUFF = 4'b1001;
-//                default : BUFF = 4'b0000;
-//            endcase
-            case (CNT)
-                0 : BUFF = 4'b1100;
-                1 : BUFF = 4'b1001;
-                2 : BUFF = 4'b0011;
-                3 : BUFF = 4'b0110;
-                default : BUFF = 4'b0000;
-            endcase
 ```
 
 * 부드럽 : 500Hz
