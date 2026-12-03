@@ -1,5 +1,20 @@
 # PIEZO
 
+## PIN MAP
+
+```
+set_location_assignment PIN_N2 -to clk
+set_location_assignment PIN_V4 -to key[0]
+set_location_assignment PIN_V3 -to key[1]
+set_location_assignment PIN_V2 -to key[2]
+set_location_assignment PIN_W4 -to key[3]
+set_location_assignment PIN_W3 -to key[4]
+set_location_assignment PIN_W2 -to key[5]
+set_location_assignment PIN_K6 -to piezo
+```
+
+## Verilog
+
 ```verilog
 // CH3_PIEZO_EX.V - Multi-song demo (Altera Cyclone II)
 // 전원 ON -> 마리오 자동 연주 / KEY[7:3]으로 곡 선택
