@@ -16,11 +16,11 @@ HBE-Combo III에 장착되어 사용되는 Character LCD는 VFD(Vacuum Fluoresce
   
 | 포트 이름 | 하드웨어 설명 |
 |---|---|
-| RESETN | FPGA_RESET  |
+| RESETN | FPGA_RESET : Active Low라는 뜻입니다. 0일 때 리셋, 1일 때 정상 동작. |
 | CLK | CLK1 : 100Hz |
 | LCD_RW | VFD_RW : (W : Low , R : High) |
 | LCD_RS | VFD_RS : (명령(Instruction)이면 0, 데이터(문자)이면 1 )|
-| LCD_E | VFD_E: (유효 구간) |
+| LCD_E | VFD_E: (Enable 펄스 : High로 올렸다 Low로 내리는 하강 에지에서 LCD가 값을 래치) |
 | LCD_D[7:0] | VFD DATA : (데이터는 E의 하강 에지 전에 유효해야 함) |
 
 </div>
