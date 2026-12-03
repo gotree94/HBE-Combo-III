@@ -320,6 +320,495 @@ assign LCD_E = CLK;
 endmodule
 ```
 
+
+```verilog
+//==============================================================================
+// CH3_VFD.V
+// VFD(문자 LCD, HD44780 호환) 표시 컨트롤러
+//
+// 동작 순서
+//   DELAY -> FUNCTION_SET -> DISP_ONOFF -> ENTRY_MODE -> LINE1 -> LINE2
+//         -> DELAY_T(Return Home) -> CLEAR_DISP -> LINE1 ... (반복)
+//
+// 포트
+//   RESETN   : FPGA_RESET (Active Low)
+//   CLK      : CLK1 (100Hz)
+//   LCD_E    : VFD_E   (CLK을 그대로 사용, 하강 에지에서 래치)
+//   LCD_RS   : VFD_RS  (0: 명령, 1: 문자 데이터)
+//   LCD_RW   : VFD_RW  (0: 쓰기, 1: 읽기)
+//   LCD_DATA : VFD DATA[7:0]
+//==============================================================================
+module CH3_VFD (
+    input        RESETN,
+    input        CLK,
+    output       LCD_E,
+    output reg   LCD_RS,
+    output reg   LCD_RW,
+    output reg [7:0] LCD_DATA
+);
+
+    //--------------------------------------------------------------------------
+    // 상태 정의
+    //--------------------------------------------------------------------------
+    localparam [2:0] DELAY        = 3'b000,
+                     FUNCTION_SET = 3'b001,
+                     ENTRY_MODE   = 3'b010,
+                     DISP_ONOFF   = 3'b011,
+                     LINE1        = 3'b100,
+                     LINE2        = 3'b101,
+                     DELAY_T      = 3'b110,
+                     CLEAR_DISP   = 3'b111;
+
+    //--------------------------------------------------------------------------
+    // LCD 명령 코드
+    //--------------------------------------------------------------------------
+    localparam [7:0] CMD_FUNCTION_SET = 8'b0011_1100, // 8비트, 2라인, 5x11
+                     CMD_DISP_ON      = 8'b0000_1100, // 표시 ON, 커서/블링크 OFF
+                     CMD_ENTRY_MODE   = 8'b0000_0110, // 커서 증가, 시프트 없음
+                     CMD_LINE1_ADDR   = 8'b1000_0000, // DDRAM 주소 0x00
+                     CMD_LINE2_ADDR   = 8'b1100_0000, // DDRAM 주소 0x40
+                     CMD_RETURN_HOME  = 8'b0000_0010,
+                     CMD_CLEAR        = 8'b0000_0001;
+
+    //--------------------------------------------------------------------------
+    // 문자 코드 (ASCII)
+    //--------------------------------------------------------------------------
+    localparam [7:0] CH_SPACE = 8'h20,  // ' '
+                     CH_T     = 8'h54,  // 'T'
+                     CH_h     = 8'h68,  // 'h'
+                     CH_e     = 8'h65,  // 'e'
+                     CH_l     = 8'h6C;  // 'l'
+
+    //--------------------------------------------------------------------------
+    // 상태별 지속 클럭 수 (CNT가 이 값에 도달하면 다음 상태로 이동)
+    //--------------------------------------------------------------------------
+    localparam integer T_DELAY        = 70,
+                       T_FUNCTION_SET = 30,
+                       T_DISP_ONOFF   = 30,
+                       T_ENTRY_MODE   = 30,
+                       T_LINE1        = 20,
+                       T_LINE2        = 20,
+                       T_DELAY_T      = 400,
+                       T_CLEAR_DISP   = 200;
+
+    reg [2:0] STATE;
+    integer   CNT;
+    integer   CNT_MAX;   // 현재 상태의 종료 카운트값
+
+    //--------------------------------------------------------------------------
+    // 현재 상태의 종료 카운트값 선택
+    //--------------------------------------------------------------------------
+    always @(*) begin
+        case (STATE)
+            DELAY        : CNT_MAX = T_DELAY;
+            FUNCTION_SET : CNT_MAX = T_FUNCTION_SET;
+            DISP_ONOFF   : CNT_MAX = T_DISP_ONOFF;
+            ENTRY_MODE   : CNT_MAX = T_ENTRY_MODE;
+            LINE1        : CNT_MAX = T_LINE1;
+            LINE2        : CNT_MAX = T_LINE2;
+            DELAY_T      : CNT_MAX = T_DELAY_T;
+            CLEAR_DISP   : CNT_MAX = T_CLEAR_DISP;
+            default      : CNT_MAX = 0;
+        endcase
+    end
+
+    //--------------------------------------------------------------------------
+    // 상태 전이
+    //--------------------------------------------------------------------------
+    always @(posedge CLK) begin
+        if (RESETN == 1'b0)
+            STATE <= DELAY;
+        else begin
+            case (STATE)
+                DELAY        : if (CNT == CNT_MAX) STATE <= FUNCTION_SET;
+                FUNCTION_SET : if (CNT == CNT_MAX) STATE <= DISP_ONOFF;
+                DISP_ONOFF   : if (CNT == CNT_MAX) STATE <= ENTRY_MODE;
+                ENTRY_MODE   : if (CNT == CNT_MAX) STATE <= LINE1;
+                LINE1        : if (CNT == CNT_MAX) STATE <= LINE2;
+                LINE2        : if (CNT == CNT_MAX) STATE <= DELAY_T;
+                DELAY_T      : if (CNT == CNT_MAX) STATE <= CLEAR_DISP;
+                CLEAR_DISP   : if (CNT == CNT_MAX) STATE <= LINE1;
+                default      : STATE <= DELAY;
+            endcase
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // 상태 내 카운터 (종료값에 도달하면 0으로 복귀)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK) begin
+        if (RESETN == 1'b0)
+            CNT <= 0;
+        else if (CNT >= CNT_MAX)
+            CNT <= 0;
+        else
+            CNT <= CNT + 1;
+    end
+
+    //--------------------------------------------------------------------------
+    // LCD 출력 (RS, RW, DATA)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK) begin
+        if (RESETN == 1'b0) begin
+            LCD_RS   <= 1'b1;
+            LCD_RW   <= 1'b1;
+            LCD_DATA <= 8'h00;
+        end
+        else begin
+            case (STATE)
+                //---------------- 초기화 명령 ----------------
+                FUNCTION_SET : begin
+                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
+                    LCD_DATA <= CMD_FUNCTION_SET;
+                end
+
+                DISP_ONOFF : begin
+                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
+                    LCD_DATA <= CMD_DISP_ON;
+                end
+
+                ENTRY_MODE : begin
+                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
+                    LCD_DATA <= CMD_ENTRY_MODE;
+                end
+
+                //---------------- 1번째 줄 ----------------
+                // CNT 0 : 주소 설정, CNT 1~ : 문자 출력
+                LINE1 : begin
+                    LCD_RW <= 1'b0;
+                    case (CNT)
+                        0 : begin LCD_RS <= 1'b0; LCD_DATA <= CMD_LINE1_ADDR; end
+                        1 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_SPACE; end
+                        2 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_T;     end
+                        3 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_h;     end
+                        default : begin LCD_RS <= 1'b1; LCD_DATA <= CH_SPACE; end
+                    endcase
+                end
+
+                //---------------- 2번째 줄 ----------------
+                LINE2 : begin
+                    LCD_RW <= 1'b0;
+                    case (CNT)
+                        0  : begin LCD_RS <= 1'b0; LCD_DATA <= CMD_LINE2_ADDR; end
+                        1  : begin LCD_RS <= 1'b1; LCD_DATA <= CH_T; end
+                        16 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_l; end
+                        default : begin LCD_RS <= 1'b1; LCD_DATA <= CH_e; end
+                    endcase
+                end
+
+                //---------------- Return Home / Clear ----------------
+                DELAY_T : begin
+                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
+                    LCD_DATA <= CMD_RETURN_HOME;
+                end
+
+                CLEAR_DISP : begin
+                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
+                    LCD_DATA <= CMD_CLEAR;
+                end
+
+                //---------------- 그 외 (DELAY 등) ----------------
+                default : begin
+                    LCD_RS   <= 1'b1;
+                    LCD_RW   <= 1'b1;
+                    LCD_DATA <= 8'h00;
+                end
+            endcase
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // Enable 신호 : CLK을 그대로 사용 (하강 에지에서 LCD가 데이터 래치)
+    //--------------------------------------------------------------------------
+    assign LCD_E = CLK;
+
+endmodule
+```
+
+```verilog
+//==============================================================================
+// CH3_VFD_v2.V
+// VHDL(vfd_demo) 구조를 그대로 옮긴 VFD(HD44780 호환) 표시 컨트롤러
+//
+// 핵심 구조 (VHDL과 동일)
+//   - LCD_RW = 0 고정 (쓰기 전용)
+//   - 한 번의 쓰기 = (CNT_MAX+1)틱 슬롯. 슬롯 안에서 E는 1 ~ CNT_MAX-1 틱 구간만 High
+//   - 모든 출력(E, RS, DATA)은 레지스터 출력 -> 데이터가 먼저 확정되고 E가 뒤에 상승
+//   - 대기 상태(delay_20m, delay_2s)에서는 E = 0
+//   - 초기화 명령은 각각 1번만 전송
+//
+// 상태 순서
+//   DELAY_20M -> FUNCTION_SET -> ENTRY_MODE -> DISP_ON -> DISP_LINE1 -> DISP_LINE2
+//             -> DELAY_2S -> BRIGHTNESS_SET -> DELAY_2S -> BRIGHTNESS_SET ... (반복)
+//
+// 클럭 설정
+//   VHDL은 1MHz 입력을 1/1000로 나눈 1kHz(clk_d)를 사용하고 1틱 = 1ms.
+//   이 코드는 분주 클럭 대신 "틱 enable"을 사용한다.
+//     * CLK = 100Hz (CLK1) : TICK_DIV = 1     (기본값)
+//     * CLK = 1MHz         : TICK_DIV = 1000, DISPLAY_DELAY = 399, STABLE_DELAY = 19
+//==============================================================================
+module CH3_VFD #(
+    parameter integer TICK_DIV      = 1,    // CLK 몇 개를 1틱으로 볼지
+    parameter integer CNT_MAX       = 4,    // 한 슬롯 = CNT_MAX+1 틱
+    parameter integer LCD_CHAR      = 16,   // 한 줄 문자 수
+    parameter integer STABLE_DELAY  = 19,   // 전원 인가 후 안정화 대기 (슬롯 수)
+    parameter integer DISPLAY_DELAY = 39    // 표시 유지 대기 (슬롯 수, 100Hz에서 약 2초)
+)(
+    input        RESETN,        // Active Low
+    input        CLK,
+    output reg   LCD_E,
+    output reg   LCD_RS,
+    output       LCD_RW,
+    output reg [7:0] LCD_DATA
+);
+
+    //--------------------------------------------------------------------------
+    // 쓰기 전용: RW = 0 고정
+    //--------------------------------------------------------------------------
+    assign LCD_RW = 1'b0;
+
+    //--------------------------------------------------------------------------
+    // 상태 정의
+    //--------------------------------------------------------------------------
+    localparam [2:0] DELAY_20M      = 3'd0,
+                     FUNCTION_SET   = 3'd1,
+                     ENTRY_MODE     = 3'd2,
+                     DISP_ON        = 3'd3,
+                     DISP_LINE1     = 3'd4,
+                     DISP_LINE2     = 3'd5,
+                     DELAY_2S       = 3'd6,
+                     BRIGHTNESS_SET = 3'd7;
+
+    reg [2:0]  STATE;
+    reg [7:0]  cnt_clk;         // 슬롯 내 틱 카운터 (0 ~ CNT_MAX)
+    reg [15:0] cnt_delay_20m;
+    reg [15:0] cnt_delay_2s;
+    reg [4:0]  cnt_line;        // 0: 주소 명령, 1~LCD_CHAR: 문자
+    reg [1:0]  cnt_brightness;
+
+    //--------------------------------------------------------------------------
+    // 틱 생성 (VHDL의 clk_d 역할)
+    //--------------------------------------------------------------------------
+    reg [15:0] div_cnt;
+    wire       tick = (div_cnt >= TICK_DIV - 1);
+
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)      div_cnt <= 16'd0;
+        else if (tick)    div_cnt <= 16'd0;
+        else              div_cnt <= div_cnt + 16'd1;
+    end
+
+    //--------------------------------------------------------------------------
+    // 슬롯 제어 신호
+    //--------------------------------------------------------------------------
+    wire slot_end = (cnt_clk == CNT_MAX);                          // 슬롯의 마지막 틱
+    wire e_window = (cnt_clk >= 1) && (cnt_clk <= CNT_MAX - 1);    // E = 1 구간
+
+    //--------------------------------------------------------------------------
+    // 슬롯 틱 카운터
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            cnt_clk <= 8'd0;
+        else if (tick) begin
+            if (slot_end) cnt_clk <= 8'd0;
+            else          cnt_clk <= cnt_clk + 8'd1;
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // 안정화 대기 카운터 (슬롯 단위)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            cnt_delay_20m <= 16'd0;
+        else if (tick) begin
+            if (STATE == DELAY_20M) begin
+                if (slot_end) begin
+                    if (cnt_delay_20m == STABLE_DELAY) cnt_delay_20m <= 16'd0;
+                    else                               cnt_delay_20m <= cnt_delay_20m + 16'd1;
+                end
+            end
+            else
+                cnt_delay_20m <= 16'd0;
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // 표시 유지 대기 카운터 (슬롯 단위)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            cnt_delay_2s <= 16'd0;
+        else if (tick) begin
+            if (STATE == DELAY_2S) begin
+                if (slot_end) begin
+                    if (cnt_delay_2s == DISPLAY_DELAY) cnt_delay_2s <= 16'd0;
+                    else                               cnt_delay_2s <= cnt_delay_2s + 16'd1;
+                end
+            end
+            else
+                cnt_delay_2s <= 16'd0;
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // 줄 내 문자 위치 카운터 (슬롯 단위)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            cnt_line <= 5'd0;
+        else if (tick) begin
+            if (STATE == DISP_LINE1 || STATE == DISP_LINE2) begin
+                if (slot_end) begin
+                    if (cnt_line == LCD_CHAR) cnt_line <= 5'd0;
+                    else                      cnt_line <= cnt_line + 5'd1;
+                end
+            end
+            else
+                cnt_line <= 5'd0;
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // 상태 전이 (슬롯이 끝나는 틱에서만 이동)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            STATE <= DELAY_20M;
+        else if (tick && slot_end) begin
+            case (STATE)
+                DELAY_20M      : if (cnt_delay_20m == STABLE_DELAY) STATE <= FUNCTION_SET;
+                FUNCTION_SET   : STATE <= ENTRY_MODE;
+                ENTRY_MODE     : STATE <= DISP_ON;
+                DISP_ON        : STATE <= DISP_LINE1;
+                DISP_LINE1     : if (cnt_line == LCD_CHAR) STATE <= DISP_LINE2;
+                DISP_LINE2     : if (cnt_line == LCD_CHAR) STATE <= DELAY_2S;
+                DELAY_2S       : if (cnt_delay_2s == DISPLAY_DELAY) STATE <= BRIGHTNESS_SET;
+                BRIGHTNESS_SET : STATE <= DELAY_2S;
+                default        : STATE <= DELAY_20M;
+            endcase
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // E 신호 : 대기 상태는 0, 그 외 상태는 슬롯 중간 구간만 High
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            LCD_E <= 1'b0;
+        else if (tick) begin
+            case (STATE)
+                DELAY_20M, DELAY_2S : LCD_E <= 1'b0;
+                default             : LCD_E <= e_window;
+            endcase
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // RS 신호 : 줄 표시 중 문자 슬롯(cnt_line != 0)만 1, 나머지는 명령(0)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            LCD_RS <= 1'b0;
+        else if (tick) begin
+            if (STATE == DISP_LINE1 || STATE == DISP_LINE2)
+                LCD_RS <= (cnt_line != 5'd0);
+            else
+                LCD_RS <= 1'b0;
+        end
+    end
+
+    //--------------------------------------------------------------------------
+    // 밝기 카운터 : BRIGHTNESS_SET 슬롯이 끝날 때마다 1 증가
+    // (슬롯 중간에 값이 바뀌지 않도록 슬롯 끝에서만 갱신)
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            cnt_brightness <= 2'b00;
+        else if (tick && slot_end && (STATE == BRIGHTNESS_SET))
+            cnt_brightness <= cnt_brightness + 2'd1;
+    end
+
+    //--------------------------------------------------------------------------
+    // 표시 문자 (0: 줄 주소 명령, 1~16: 문자)
+    //--------------------------------------------------------------------------
+    function [7:0] line1_data;
+        input [4:0] idx;
+        begin
+            case (idx)
+                5'd0  : line1_data = 8'b1000_0000;  // line1 주소 (0x00)
+                5'd1  : line1_data = "W";
+                5'd2  : line1_data = "e";
+                5'd3  : line1_data = "l";
+                5'd4  : line1_data = "c";
+                5'd5  : line1_data = "o";
+                5'd6  : line1_data = "m";
+                5'd7  : line1_data = "e";
+                5'd8  : line1_data = " ";
+                5'd9  : line1_data = "H";
+                5'd10 : line1_data = "a";
+                5'd11 : line1_data = "n";
+                5'd12 : line1_data = "b";
+                5'd13 : line1_data = "a";
+                5'd14 : line1_data = "c";
+                5'd15 : line1_data = "k";
+                5'd16 : line1_data = "!";
+                default : line1_data = " ";
+            endcase
+        end
+    endfunction
+
+    function [7:0] line2_data;
+        input [4:0] idx;
+        begin
+            case (idx)
+                5'd0  : line2_data = 8'b1100_0000;  // line2 주소 (0x40)
+                5'd1  : line2_data = "H";
+                5'd2  : line2_data = "B";
+                5'd3  : line2_data = "E";
+                5'd4  : line2_data = "-";
+                5'd5  : line2_data = "C";
+                5'd6  : line2_data = "o";
+                5'd7  : line2_data = "m";
+                5'd8  : line2_data = "b";
+                5'd9  : line2_data = "o";
+                5'd10 : line2_data = "-";
+                5'd11 : line2_data = "3";           // 0x33
+                5'd12 : line2_data = " ";
+                5'd13 : line2_data = "D";
+                5'd14 : line2_data = "e";
+                5'd15 : line2_data = "m";
+                5'd16 : line2_data = "o";
+                default : line2_data = " ";
+            endcase
+        end
+    endfunction
+
+    //--------------------------------------------------------------------------
+    // DATA 신호
+    //--------------------------------------------------------------------------
+    always @(posedge CLK or negedge RESETN) begin
+        if (!RESETN)
+            LCD_DATA <= 8'h00;
+        else if (tick) begin
+            case (STATE)
+                DELAY_20M      : LCD_DATA <= 8'h00;
+                FUNCTION_SET   : LCD_DATA <= 8'b0011_1000;               // 0x38
+                ENTRY_MODE     : LCD_DATA <= 8'b0000_0110;               // 0x06
+                DISP_ON        : LCD_DATA <= 8'b0000_1100;               // 0x0C
+                DISP_LINE1     : LCD_DATA <= line1_data(cnt_line);
+                DISP_LINE2     : LCD_DATA <= line2_data(cnt_line);
+                DELAY_2S       : LCD_DATA <= 8'h00;
+                BRIGHTNESS_SET : LCD_DATA <= {6'b001110, cnt_brightness}; // Function Set + 밝기
+                default        : LCD_DATA <= 8'h00;
+            endcase
+        end
+    end
+
+endmodule
+```
+
 위의 로직에서 29~91라인은 VFD를 동작시키기 위한 설정을 하고, 각 라인에 DISPLAY 데이터를 전달시키기 위한 FLOW를 만드는 부분이다. <br>
 VFD를 동작시키기 위한 스테이트 머신은 첫번째 always문에서 구성되며, 처음 Delay 상태에서 FUNCTION SET상태로, 또, DISP_ONOFF,ENTRY_MODE로 바뀌어 VFD를 동작하기 위한 설정을 진행한다. <br>
 또, LINE1, LINE2상태에서VFD에 문자를 DISPLAY하고 DELAY_T에서 일정시간 VFD에서 문자를 DISPLAY한 내용을 유지하였다가 CLEAR_DISP에서 전체의 화면을 초기화 시킨다. <br>
