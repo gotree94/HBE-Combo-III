@@ -117,206 +117,206 @@ VFD에 전원을 인가해서 문자를 표시하는 흐름을 순서대로 나�
 이 예제에서는 초기화를 위한 RESETN 신호와 100Hz의 클럭의 입력을 받아 VFD에 데이터를 출력하도록 구성되어 있다.
 
 ```verilog
-//==============================================================================
 // CH3_VFD.V
-// VFD(문자 LCD, HD44780 호환) 표시 컨트롤러
-//
-// 동작 순서
-//   DELAY -> FUNCTION_SET -> DISP_ONOFF -> ENTRY_MODE -> LINE1 -> LINE2
-//         -> DELAY_T(Return Home) -> CLEAR_DISP -> LINE1 ... (반복)
-//
-// 포트
-//   RESETN   : FPGA_RESET (Active Low)
-//   CLK      : CLK1 (100Hz)
-//   LCD_E    : VFD_E   (CLK을 그대로 사용, 하강 에지에서 래치)
-//   LCD_RS   : VFD_RS  (0: 명령, 1: 문자 데이터)
-//   LCD_RW   : VFD_RW  (0: 쓰기, 1: 읽기)
-//   LCD_DATA : VFD DATA[7:0]
-//==============================================================================
-module CH3_VFD (
-    input        RESETN,
-    input        CLK,
-    output       LCD_E,
-    output reg   LCD_RS,
-    output reg   LCD_RW,
-    output reg [7:0] LCD_DATA
-);
-
-    //--------------------------------------------------------------------------
-    // 상태 정의
-    //--------------------------------------------------------------------------
-    localparam [2:0] DELAY        = 3'b000,
-                     FUNCTION_SET = 3'b001,
-                     ENTRY_MODE   = 3'b010,
-                     DISP_ONOFF   = 3'b011,
-                     LINE1        = 3'b100,
-                     LINE2        = 3'b101,
-                     DELAY_T      = 3'b110,
-                     CLEAR_DISP   = 3'b111;
-
-    //--------------------------------------------------------------------------
-    // LCD 명령 코드
-    //--------------------------------------------------------------------------
-    localparam [7:0] CMD_FUNCTION_SET = 8'b0011_1100, // 8비트, 2라인, 5x11
-                     CMD_DISP_ON      = 8'b0000_1100, // 표시 ON, 커서/블링크 OFF
-                     CMD_ENTRY_MODE   = 8'b0000_0110, // 커서 증가, 시프트 없음
-                     CMD_LINE1_ADDR   = 8'b1000_0000, // DDRAM 주소 0x00
-                     CMD_LINE2_ADDR   = 8'b1100_0000, // DDRAM 주소 0x40
-                     CMD_RETURN_HOME  = 8'b0000_0010,
-                     CMD_CLEAR        = 8'b0000_0001;
-
-    //--------------------------------------------------------------------------
-    // 문자 코드 (ASCII)
-    //--------------------------------------------------------------------------
-    localparam [7:0] CH_SPACE = 8'h20,  // ' '
-                     CH_T     = 8'h54,  // 'T'
-                     CH_h     = 8'h68,  // 'h'
-                     CH_e     = 8'h65,  // 'e'
-                     CH_l     = 8'h6C;  // 'l'
-
-    //--------------------------------------------------------------------------
-    // 상태별 지속 클럭 수 (CNT가 이 값에 도달하면 다음 상태로 이동)
-    //--------------------------------------------------------------------------
-    localparam integer T_DELAY        = 70,
-                       T_FUNCTION_SET = 30,
-                       T_DISP_ONOFF   = 30,
-                       T_ENTRY_MODE   = 30,
-                       T_LINE1        = 20,
-                       T_LINE2        = 20,
-                       T_DELAY_T      = 400,
-                       T_CLEAR_DISP   = 200;
-
-    reg [2:0] STATE;
-    integer   CNT;
-    integer   CNT_MAX;   // 현재 상태의 종료 카운트값
-
-    //--------------------------------------------------------------------------
-    // 현재 상태의 종료 카운트값 선택
-    //--------------------------------------------------------------------------
-    always @(*) begin
+module CH3_VFD(RESETN, CLK,LCD_E, LCD_RS, LCD_RW,LCD_DATA);
+input RESETN, CLK;
+output LCD_E, LCD_RS, LCD_RW;
+output [7:0] LCD_DATA;
+wire LCD_E;
+reg LCD_RS, LCD_RW;
+reg [7:0] LCD_DATA;
+reg [2:0] STATE;
+parameter DELAY = 3'b000,
+          FUNCTION_SET = 3'b001,
+          ENTRY_MODE = 3'b010,
+          DISP_ONOFF = 3'b011,
+          LINE1 = 3'b100,
+          LINE2 = 3'b101,
+          DELAY_T = 3'b110,
+          CLEAR_DISP = 3'b111;
+integer CNT;
+always @(posedge CLK)
+begin
+    if (RESETN == 1'b0)
+        STATE = DELAY;
+    else
+    begin
         case (STATE)
-            DELAY        : CNT_MAX = T_DELAY;
-            FUNCTION_SET : CNT_MAX = T_FUNCTION_SET;
-            DISP_ONOFF   : CNT_MAX = T_DISP_ONOFF;
-            ENTRY_MODE   : CNT_MAX = T_ENTRY_MODE;
-            LINE1        : CNT_MAX = T_LINE1;
-            LINE2        : CNT_MAX = T_LINE2;
-            DELAY_T      : CNT_MAX = T_DELAY_T;
-            CLEAR_DISP   : CNT_MAX = T_CLEAR_DISP;
-            default      : CNT_MAX = 0;
+            DELAY :
+                if (CNT == 70) STATE = FUNCTION_SET;
+            FUNCTION_SET :
+                if (CNT == 30) STATE = DISP_ONOFF;
+            DISP_ONOFF :
+                if (CNT == 30) STATE = ENTRY_MODE;
+            ENTRY_MODE :
+                if (CNT == 30) STATE = LINE1;
+            LINE1 :
+                if (CNT == 20) STATE = LINE2;
+            LINE2 :
+                if (CNT == 20) STATE = DELAY_T;
+            DELAY_T :
+                if (CNT == 400) STATE = CLEAR_DISP;
+            CLEAR_DISP :
+                if (CNT == 200) STATE = LINE1;
+            default :
+                STATE = DELAY;
         endcase
     end
-
-    //--------------------------------------------------------------------------
-    // 상태 전이
-    //--------------------------------------------------------------------------
-    always @(posedge CLK) begin
-        if (RESETN == 1'b0)
-            STATE <= DELAY;
-        else begin
-            case (STATE)
-                DELAY        : if (CNT == CNT_MAX) STATE <= FUNCTION_SET;
-                FUNCTION_SET : if (CNT == CNT_MAX) STATE <= DISP_ONOFF;
-                DISP_ONOFF   : if (CNT == CNT_MAX) STATE <= ENTRY_MODE;
-                ENTRY_MODE   : if (CNT == CNT_MAX) STATE <= LINE1;
-                LINE1        : if (CNT == CNT_MAX) STATE <= LINE2;
-                LINE2        : if (CNT == CNT_MAX) STATE <= DELAY_T;
-                DELAY_T      : if (CNT == CNT_MAX) STATE <= CLEAR_DISP;
-                CLEAR_DISP   : if (CNT == CNT_MAX) STATE <= LINE1;
-                default      : STATE <= DELAY;
-            endcase
-        end
+end
+always @(posedge CLK)
+begin
+    if (RESETN == 1'b0)
+        CNT = 0;
+    else
+    begin
+        case (STATE)
+            DELAY :
+                if (CNT >= 70) CNT = 0;
+                else CNT = CNT + 1;
+            FUNCTION_SET :
+                if (CNT >= 30) CNT = 0;
+                else CNT = CNT + 1;
+            DISP_ONOFF :
+                if (CNT >= 30) CNT = 0;
+                else CNT = CNT + 1;
+            ENTRY_MODE :
+                if (CNT >= 30) CNT = 0;
+                else CNT = CNT + 1;
+            LINE1 :
+                if (CNT >= 20) CNT = 0;
+                else CNT = CNT + 1;
+            LINE2 :
+                if (CNT >= 20) CNT = 0;
+                else CNT = CNT + 1;
+            DELAY_T :
+                if (CNT >= 400) CNT = 0;
+                else CNT = CNT + 1;
+            CLEAR_DISP :
+                if (CNT >= 200) CNT = 0;
+                else CNT = CNT + 1;
+            default :
+                CNT = 0;
+        endcase
     end
-
-    //--------------------------------------------------------------------------
-    // 상태 내 카운터 (종료값에 도달하면 0으로 복귀)
-    //--------------------------------------------------------------------------
-    always @(posedge CLK) begin
-        if (RESETN == 1'b0)
-            CNT <= 0;
-        else if (CNT >= CNT_MAX)
-            CNT <= 0;
-        else
-            CNT <= CNT + 1;
+end
+always @(posedge CLK)
+begin
+    if (RESETN == 1'b0)
+    begin
+        LCD_RS = 1'b1;
+        LCD_RW = 1'b1;
+        LCD_DATA = 8'b00000000;
     end
-
-    //--------------------------------------------------------------------------
-    // LCD 출력 (RS, RW, DATA)
-    //--------------------------------------------------------------------------
-    always @(posedge CLK) begin
-        if (RESETN == 1'b0) begin
-            LCD_RS   <= 1'b1;
-            LCD_RW   <= 1'b1;
-            LCD_DATA <= 8'h00;
-        end
-        else begin
-            case (STATE)
-                //---------------- 초기화 명령 ----------------
-                FUNCTION_SET : begin
-                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
-                    LCD_DATA <= CMD_FUNCTION_SET;
+    else
+    begin
+        case (STATE)
+            FUNCTION_SET :
+                begin
+                    LCD_RS = 1'b0;
+                    LCD_RW = 1'b0;
+                    LCD_DATA = 8'b00111100;
                 end
-
-                DISP_ONOFF : begin
-                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
-                    LCD_DATA <= CMD_DISP_ON;
+            DISP_ONOFF :
+                begin
+                    LCD_RS = 1'b0;
+                    LCD_RW = 1'b0;
+                    LCD_DATA = 8'b00001100;
                 end
-
-                ENTRY_MODE : begin
-                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
-                    LCD_DATA <= CMD_ENTRY_MODE;
+            ENTRY_MODE :
+                begin
+                    LCD_RS = 1'b0;
+                    LCD_RW = 1'b0;
+                    LCD_DATA = 8'b00000110;
                 end
-
-                //---------------- 1번째 줄 ----------------
-                // CNT 0 : 주소 설정, CNT 1~ : 문자 출력
-                LINE1 : begin
-                    LCD_RW <= 1'b0;
+            LINE1 :
+                begin
+                    LCD_RW = 1'b0;
                     case (CNT)
-                        0 : begin LCD_RS <= 1'b0; LCD_DATA <= CMD_LINE1_ADDR; end
-                        1 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_SPACE; end
-                        2 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_T;     end
-                        3 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_h;     end
-                        default : begin LCD_RS <= 1'b1; LCD_DATA <= CH_SPACE; end
+                        0 :
+                            begin
+                                LCD_RS = 1'b0;
+                                LCD_DATA = 8'b10000000;
+                            end
+                        1 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b00100000; //
+                            end
+                        2 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b01010100; // T
+                            end
+                        3 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b01101000; // H
+                            end
+                        15 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b00100000; //
+                            end
+                        16 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b00100000; //
+                            end
+                        default :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b00100000;
+                            end
                     endcase
                 end
-
-                //---------------- 2번째 줄 ----------------
-                LINE2 : begin
-                    LCD_RW <= 1'b0;
+            LINE2 :
+                begin
+                    LCD_RW = 1'b0;
                     case (CNT)
-                        0  : begin LCD_RS <= 1'b0; LCD_DATA <= CMD_LINE2_ADDR; end
-                        1  : begin LCD_RS <= 1'b1; LCD_DATA <= CH_T; end
-                        16 : begin LCD_RS <= 1'b1; LCD_DATA <= CH_l; end
-                        default : begin LCD_RS <= 1'b1; LCD_DATA <= CH_e; end
+                        0 :
+                            begin
+                                LCD_RS = 1'b0;
+                                LCD_DATA = 8'b11000000;
+                            end
+                        1 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b01010100; // T
+                            end
+                        16 :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b01101100; // E
+                            end
+                        default :
+                            begin
+                                LCD_RS = 1'b1;
+                                LCD_DATA = 8'b01100101;
+                            end
                     endcase
                 end
-
-                //---------------- Return Home / Clear ----------------
-                DELAY_T : begin
-                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
-                    LCD_DATA <= CMD_RETURN_HOME;
+            DELAY_T :
+                begin
+                    LCD_RS = 1'b0;
+                    LCD_RW = 1'b0;
+                    LCD_DATA = 8'b00000010;
                 end
-
-                CLEAR_DISP : begin
-                    LCD_RS <= 1'b0;  LCD_RW <= 1'b0;
-                    LCD_DATA <= CMD_CLEAR;
+            CLEAR_DISP :
+                begin
+                    LCD_RS = 1'b0;
+                    LCD_RW = 1'b0;
+                    LCD_DATA = 8'b00000001;
                 end
-
-                //---------------- 그 외 (DELAY 등) ----------------
-                default : begin
-                    LCD_RS   <= 1'b1;
-                    LCD_RW   <= 1'b1;
-                    LCD_DATA <= 8'h00;
+            default :
+                begin
+                    LCD_RS = 1'b1;
+                    LCD_RW = 1'b1;
+                    LCD_DATA = 8'b00000000;
                 end
-            endcase
-        end
+        endcase
     end
-
-    //--------------------------------------------------------------------------
-    // Enable 신호 : CLK을 그대로 사용 (하강 에지에서 LCD가 데이터 래치)
-    //--------------------------------------------------------------------------
-    assign LCD_E = CLK;
-
+end
+assign LCD_E = CLK;
 endmodule
 ```
 
