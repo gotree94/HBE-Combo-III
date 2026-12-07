@@ -28,7 +28,7 @@ set_global_assignment -name DEVICE EP2C70F672C8
 set_global_assignment -name TOP_LEVEL_ENTITY vfd_demo
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 6.0
 set_global_assignment -name PROJECT_CREATION_TIME_DATE "09:49:42  MARCH 10, 2008"
-set_global_assignment -name LAST_QUARTUS_VERSION 6.0
+set_global_assignment -name LAST_QUARTUS_VERSION "13.0 SP1"
 set_global_assignment -name VHDL_FILE vfd_demo.vhd
 set_global_assignment -name RESERVE_ASDO_AFTER_CONFIGURATION "AS INPUT TRI-STATED"
 set_location_assignment PIN_K3 -to vfd_data[1]
@@ -48,3 +48,4 @@ set_location_assignment PIN_E3 -to ~ASDO~
 set_location_assignment PIN_K1 -to vfd_data[3]
 set_location_assignment PIN_K7 -to vfd_data[7]
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"

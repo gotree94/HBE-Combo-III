@@ -1,0 +1,31 @@
+
+
+D:/github/HBE-Combo-III/source/altera/dot/lpm_rom1.vhd
+
+Dec 03 10PM:18:03>: Megafunction LPM_ROM is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted
+
+D:/github/HBE-Combo-III/source/altera/dot/lpm_rom1.vhd
+
+Dec 03 10PM:18:11>: Megafunction LPM_ROM is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted
+
+D:/github/HBE-Combo-III/source/altera/dot/lpm_rom1.vhd
+
+Dec 03 10PM:18:12>: Megafunction LPM_ROM is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted
+
+D:/github/HBE-Combo-III/source/altera/dot/lpm_rom1.vhd
+
+Dec 03 10PM:18:13>: Megafunction LPM_ROM is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted
+
+D:/github/HBE-Combo-III/source/altera/dot/lpm_rom1.vhd
+
+Dec 03 10PM:18:56>: Megafunction LPM_ROM is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted
+
+D:/github/HBE-Combo-III/source/altera/dot/lpm_rom1.vhd
+
+Dec 03 10PM:18:57>: Megafunction LPM_ROM is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted

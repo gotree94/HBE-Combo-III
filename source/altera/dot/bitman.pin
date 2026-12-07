@@ -1,7 +1,7 @@
- -- Copyright (C) 1991-2006 Altera Corporation
+ -- Copyright (C) 1991-2013 Altera Corporation
  -- Your use of Altera Corporation's design tools, logic functions 
  -- and other software and tools, and its AMPP partner logic 
- -- functions, and any output files any of the foregoing 
+ -- functions, and any output files from any of the foregoing 
  -- (including device programming or simulation files), and any 
  -- associated documentation or information are expressly subject 
  -- to the terms and conditions of the Altera Program License 
@@ -22,6 +22,7 @@
 
  ---------------------------------------------------------------------------------
  -- NC            : No Connect. This pin has no internal connection to the device.
+ -- DNU           : Do Not Use. This pin MUST NOT be connected.
  -- VCCINT        : Dedicated power pin, which MUST be connected to VCC  (1.2V).
  -- VCCIO         : Dedicated power pin, which MUST be connected to VCC
  --                 of its bank.
@@ -47,16 +48,22 @@
  --					This pin should be connected to GND. It may also be connected  to a
  --					valid signal  on the board  (low, high, or toggling)  if that signal
  --					is required for a different revision of the design.
- -- GND*          : Unused  I/O  pin.   This pin can either be left unconnected or
- --           	    connected to GND.  Connecting this pin to GND will improve the
- --           	    device's immunity to noise.
+ -- GND*          : Unused  I/O  pin. Connect each pin marked GND* directly to GND
+ --           	    or leave it unconnected.
  -- RESERVED      : Unused I/O pin, which MUST be left unconnected.
  -- RESERVED_INPUT    : Pin is tri-stated and should be connected to the board.
  -- RESERVED_INPUT_WITH_WEAK_PULLUP    : Pin is tri-stated with internal weak pull-up resistor.
  -- RESERVED_INPUT_WITH_BUS_HOLD       : Pin is tri-stated with bus-hold circuitry.
+ -- RESERVED_OUTPUT_DRIVEN_HIGH        : Pin is output driven high.
  ---------------------------------------------------------------------------------
 
-Quartus II Version 6.0 Build 178 04/27/2006 SJ Full Version
+
+
+ ---------------------------------------------------------------------------------
+ -- Pin directions (input, output or bidir) are based on device operating in user mode.
+ ---------------------------------------------------------------------------------
+
+Quartus II 64-Bit Version 13.0.1 Build 232 06/12/2013 Service Pack 1 SJ Web Edition
 CHIP  "bitman"  ASSIGNED TO AN: EP2C70F672C8
 
 Pin Name/Usage               : Location  : Dir.   : I/O Standard      : Voltage : I/O Bank  : User Assignment
@@ -212,7 +219,7 @@ RESERVED_INPUT               : AE20      :        :                   :         
 RESERVED_INPUT               : AE21      :        :                   :         : 7         :                
 RESERVED_INPUT               : AE22      :        :                   :         : 7         :                
 RESERVED_INPUT               : AE23      :        :                   :         : 7         :                
-~LVDS195p/nCEO~ / GND*       : AE24      : output : LVTTL             :         : 6         : Y              
+~LVDS195p/nCEO~              : AE24      : output : 3.3-V LVTTL       :         : 6         : Y              
 RESERVED_INPUT               : AE25      :        :                   :         : 6         :                
 GND                          : AE26      : gnd    :                   :         :           :                
 GND                          : AF2       : gnd    :                   :         :           :                
@@ -259,9 +266,9 @@ RESERVED_INPUT               : B17       :        :                   :         
 RESERVED_INPUT               : B18       :        :                   :         : 4         :                
 RESERVED_INPUT               : B19       :        :                   :         : 4         :                
 RESERVED_INPUT               : B20       :        :                   :         : 4         :                
-dot_scan[5]                  : B21       : output : LVTTL             :         : 4         : Y              
-dot_scan[6]                  : B22       : output : LVTTL             :         : 4         : Y              
-dot_scan[9]                  : B23       : output : LVTTL             :         : 4         : Y              
+dot_scan[5]                  : B21       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_scan[6]                  : B22       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_scan[9]                  : B23       : output : 3.3-V LVTTL       :         : 4         : Y              
 RESERVED_INPUT               : B24       :        :                   :         : 5         :                
 RESERVED_INPUT               : B25       :        :                   :         : 5         :                
 GND                          : B26       : gnd    :                   :         :           :                
@@ -281,19 +288,19 @@ GND+                         : C13       :        :                   :         
 GND                          : C14       : gnd    :                   :         :           :                
 RESERVED_INPUT               : C15       :        :                   :         : 4         :                
 RESERVED_INPUT               : C16       :        :                   :         : 4         :                
-dot_d[8]                     : C17       : output : LVTTL             :         : 4         : Y              
+dot_d[8]                     : C17       : output : 3.3-V LVTTL       :         : 4         : Y              
 GND                          : C18       : gnd    :                   :         :           :                
-dot_d[11]                    : C19       : output : LVTTL             :         : 4         : Y              
+dot_d[11]                    : C19       : output : 3.3-V LVTTL       :         : 4         : Y              
 VCCIO4                       : C20       : power  :                   : 3.3V    : 4         :                
-dot_d[12]                    : C21       : output : LVTTL             :         : 4         : Y              
-dot_scan[1]                  : C22       : output : LVTTL             :         : 4         : Y              
-dot_scan[2]                  : C23       : output : LVTTL             :         : 4         : Y              
+dot_d[12]                    : C21       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_scan[1]                  : C22       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_scan[2]                  : C23       : output : 3.3-V LVTTL       :         : 4         : Y              
 RESERVED_INPUT               : C24       :        :                   :         : 5         :                
 RESERVED_INPUT               : C25       :        :                   :         : 5         :                
 VCCIO5                       : C26       : power  :                   : 3.3V    : 5         :                
 RESERVED_INPUT               : D1        :        :                   :         : 2         :                
 RESERVED_INPUT               : D2        :        :                   :         : 2         :                
-~nCSO~ / RESERVED_INPUT_WITH_WEAK_PULLUP : D3        : input  : LVTTL             :         : 2         : Y              
+~nCSO~ / RESERVED_INPUT_WITH_WEAK_PULLUP : D3        : input  : 3.3-V LVTTL       :         : 2         : Y              
 GND                          : D4        : gnd    :                   :         :           :                
 RESERVED_INPUT               : D5        :        :                   :         : 3         :                
 RESERVED_INPUT               : D6        :        :                   :         : 3         :                
@@ -305,10 +312,10 @@ RESERVED_INPUT               : D11       :        :                   :         
 RESERVED_INPUT               : D12       :        :                   :         : 3         :                
 GND+                         : D13       :        :                   :         : 3         :                
 RESERVED_INPUT               : D14       :        :                   :         : 4         :                
-dot_d[0]                     : D15       : output : LVTTL             :         : 4         : Y              
-dot_d[3]                     : D16       : output : LVTTL             :         : 4         : Y              
-dot_d[4]                     : D17       : output : LVTTL             :         : 4         : Y              
-dot_d[7]                     : D18       : output : LVTTL             :         : 4         : Y              
+dot_d[0]                     : D15       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_d[3]                     : D16       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_d[4]                     : D17       : output : 3.3-V LVTTL       :         : 4         : Y              
+dot_d[7]                     : D18       : output : 3.3-V LVTTL       :         : 4         : Y              
 RESERVED_INPUT               : D19       :        :                   :         : 4         :                
 RESERVED_INPUT               : D20       :        :                   :         : 4         :                
 RESERVED_INPUT               : D21       :        :                   :         : 4         :                
@@ -319,7 +326,7 @@ RESERVED_INPUT               : D25       :        :                   :         
 RESERVED_INPUT               : D26       :        :                   :         : 5         :                
 RESERVED_INPUT               : E1        :        :                   :         : 2         :                
 RESERVED_INPUT               : E2        :        :                   :         : 2         :                
-~ASDO~ / RESERVED_INPUT_WITH_WEAK_PULLUP : E3        : input  : LVTTL             :         : 2         : Y              
+~ASDO~ / RESERVED_INPUT_WITH_WEAK_PULLUP : E3        : input  : 3.3-V LVTTL       :         : 2         : Y              
 GND_PLL3                     : E4        : gnd    :                   :         :           :                
 RESERVED_INPUT               : E5        :        :                   :         : 2         :                
 VCCIO3                       : E6        : power  :                   : 3.3V    : 3         :                
@@ -467,12 +474,12 @@ GND                          : K17       : gnd    :                   :         
 VCCINT                       : K18       : power  :                   : 1.2V    :           :                
 RESERVED_INPUT               : K19       :        :                   :         : 5         :                
 GND                          : K20       : gnd    :                   :         :           :                
-dot_scan[0]                  : K21       : output : LVTTL             :         : 5         : Y              
-dot_scan[3]                  : K22       : output : LVTTL             :         : 5         : Y              
-dot_scan[4]                  : K23       : output : LVTTL             :         : 5         : Y              
-dot_scan[7]                  : K24       : output : LVTTL             :         : 5         : Y              
-dot_scan[8]                  : K25       : output : LVTTL             :         : 5         : Y              
-dot_d[5]                     : K26       : output : LVTTL             :         : 5         : Y              
+dot_scan[0]                  : K21       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_scan[3]                  : K22       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_scan[4]                  : K23       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_scan[7]                  : K24       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_scan[8]                  : K25       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_d[5]                     : K26       : output : 3.3-V LVTTL       :         : 5         : Y              
 VCCIO2                       : L1        : power  :                   : 3.3V    : 2         :                
 RESERVED_INPUT               : L2        :        :                   :         : 2         :                
 RESERVED_INPUT               : L3        :        :                   :         : 2         :                
@@ -491,11 +498,11 @@ GND                          : L15       : gnd    :                   :         
 VCCINT                       : L16       : power  :                   : 1.2V    :           :                
 VCCINT                       : L17       : power  :                   : 1.2V    :           :                
 VCCINT                       : L18       : power  :                   : 1.2V    :           :                
-dot_d[6]                     : L19       : output : LVTTL             :         : 5         : Y              
-dot_d[9]                     : L20       : output : LVTTL             :         : 5         : Y              
-dot_d[10]                    : L21       : output : LVTTL             :         : 5         : Y              
+dot_d[6]                     : L19       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_d[9]                     : L20       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_d[10]                    : L21       : output : 3.3-V LVTTL       :         : 5         : Y              
 GND                          : L22       : gnd    :                   :         :           :                
-dot_d[13]                    : L23       : output : LVTTL             :         : 5         : Y              
+dot_d[13]                    : L23       : output : 3.3-V LVTTL       :         : 5         : Y              
 RESERVED_INPUT               : L24       :        :                   :         : 5         :                
 RESERVED_INPUT               : L25       :        :                   :         : 5         :                
 VCCIO5                       : L26       : power  :                   : 3.3V    : 5         :                
@@ -518,15 +525,15 @@ VCCINT                       : M16       : power  :                   : 1.2V    
 VCCINT                       : M17       : power  :                   : 1.2V    :           :                
 VCCIO5                       : M18       : power  :                   : 3.3V    : 5         :                
 RESERVED_INPUT               : M19       :        :                   :         : 5         :                
-dot_d[1]                     : M20       : output : LVTTL             :         : 5         : Y              
-dot_d[2]                     : M21       : output : LVTTL             :         : 5         : Y              
+dot_d[1]                     : M20       : output : 3.3-V LVTTL       :         : 5         : Y              
+dot_d[2]                     : M21       : output : 3.3-V LVTTL       :         : 5         : Y              
 RESERVED_INPUT               : M22       :        :                   :         : 5         :                
 RESERVED_INPUT               : M23       :        :                   :         : 5         :                
 RESERVED_INPUT               : M24       :        :                   :         : 5         :                
 RESERVED_INPUT               : M25       :        :                   :         : 5         :                
 GND                          : M26       : gnd    :                   :         :           :                
 GND+                         : N1        :        :                   :         : 2         :                
-clk_50MHz                    : N2        : input  : LVTTL             :         : 2         : Y              
+clk_50MHz                    : N2        : input  : 3.3-V LVTTL       :         : 2         : Y              
 DATA0                        : N3        : input  :                   :         : 2         :                
 nCE                          : N4        :        :                   :         : 2         :                
 VCCIO2                       : N5        : power  :                   : 3.3V    : 2         :                
@@ -658,7 +665,7 @@ RESERVED_INPUT               : U26       :        :                   :         
 RESERVED_INPUT               : V1        :        :                   :         : 1         :                
 RESERVED_INPUT               : V2        :        :                   :         : 1         :                
 RESERVED_INPUT               : V3        :        :                   :         : 1         :                
-reset                        : V4        : input  : LVTTL             :         : 1         : Y              
+reset                        : V4        : input  : 3.3-V LVTTL       :         : 1         : Y              
 RESERVED_INPUT               : V5        :        :                   :         : 1         :                
 RESERVED_INPUT               : V6        :        :                   :         : 1         :                
 RESERVED_INPUT               : V7        :        :                   :         : 1         :                
