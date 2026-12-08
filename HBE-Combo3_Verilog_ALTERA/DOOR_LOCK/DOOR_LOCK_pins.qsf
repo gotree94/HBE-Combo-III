@@ -1,0 +1,59 @@
+# DOOR_LOCK pin assignments (top module: DOOR_LOCK)
+set_location_assignment PIN_N25  -to CLK2
+set_location_assignment PIN_C5   -to RESETN
+
+set_location_assignment PIN_AE11 -to LED[1]
+set_location_assignment PIN_AE10 -to LED[2]
+set_location_assignment PIN_AF9  -to LED[3]
+set_location_assignment PIN_AF8  -to LED[4]
+set_location_assignment PIN_AF7  -to LED[5]
+set_location_assignment PIN_AF6  -to LED[6]
+set_location_assignment PIN_AF5  -to LED[7]
+set_location_assignment PIN_B3   -to LED[8]
+set_location_assignment PIN_B2   -to LED[9]
+set_location_assignment PIN_AF13 -to LED[10]
+set_location_assignment PIN_Y25  -to LED[11]
+set_location_assignment PIN_AF23 -to LED[12]
+set_location_assignment PIN_G1   -to LED[13]
+set_location_assignment PIN_G2   -to LED[14]
+set_location_assignment PIN_AA24 -to LED[15]
+set_location_assignment PIN_AF10 -to LED[16]
+
+set_location_assignment PIN_V4   -to SW[1]
+set_location_assignment PIN_V3   -to SW[2]
+set_location_assignment PIN_V2   -to SW[3]
+set_location_assignment PIN_W4   -to SW[4]
+set_location_assignment PIN_W3   -to SW[5]
+set_location_assignment PIN_W2   -to SW[6]
+set_location_assignment PIN_W1   -to SW[7]
+set_location_assignment PIN_V7   -to SW[8]
+set_location_assignment PIN_Y4   -to SW[9]
+set_location_assignment PIN_Y3   -to SW[10]
+
+set_location_assignment PIN_T6   -to BUS_SW[1]
+set_location_assignment PIN_V1   -to BUS_SW[2]
+set_location_assignment PIN_U7   -to BUS_SW[3]
+set_location_assignment PIN_U6   -to BUS_SW[4]
+set_location_assignment PIN_U5   -to BUS_SW[5]
+set_location_assignment PIN_U4   -to BUS_SW[6]
+set_location_assignment PIN_V6   -to BUS_SW[7]
+set_location_assignment PIN_V5   -to BUS_SW[8]
+
+set_location_assignment PIN_K6   -to PIEZO
+
+set_location_assignment PIN_AA23 -to STEP_A
+set_location_assignment PIN_AB24 -to STEP_B
+set_location_assignment PIN_Y26  -to STEP_AN
+set_location_assignment PIN_AB23 -to STEP_BN
+
+set_location_assignment PIN_J5   -to VFD_RS
+set_location_assignment PIN_J4   -to VFD_RW
+set_location_assignment PIN_K5   -to VFD_E
+set_location_assignment PIN_K7   -to VFD_D[7]
+set_location_assignment PIN_K8   -to VFD_D[6]
+set_location_assignment PIN_L2   -to VFD_D[5]
+set_location_assignment PIN_L3   -to VFD_D[4]
+set_location_assignment PIN_K1   -to VFD_D[3]
+set_location_assignment PIN_K2   -to VFD_D[2]
+set_location_assignment PIN_K3   -to VFD_D[1]
+set_location_assignment PIN_K4   -to VFD_D[0]
