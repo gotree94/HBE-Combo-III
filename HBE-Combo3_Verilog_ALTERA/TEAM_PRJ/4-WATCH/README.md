@@ -21,6 +21,7 @@ SW_MUTE    : BUS_SW2 // 1=버튼음 끄기
 LED8       : 12/24에서 오전/오후 표시
 ```
 
+## WATCH_TEST.V
 
 ```verilog
 // WATCH_TEST.V : 다기능 디지털 시계
@@ -702,6 +703,8 @@ module WATCH_BTN #(
 endmodule
 ```
 
+## tb_cap.v
+
 ```verilog
 `timescale 1ns/1ns
 // =====================================================================
@@ -866,6 +869,8 @@ module tb_cap;
     end
 endmodule
 ```
+
+## tb_watch_all_features.v
 
 ```verilog
 `timescale 1ns/1ns
