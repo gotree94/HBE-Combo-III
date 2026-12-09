@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CH3_STEP 스텝모터 제어 애니메이션</title>
+<style>
+:root{--bg:#fff;--fg:#1a1c20;--mut:#667085;--card:#f3f4f7;--line:#d3d7de;--a:#e4572e;--b:#2e86e4;--an:#d98a14;--bn:#2a9d6a;--n:#d64545;--s:#3b6fd6;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--fg:#e8eaed;--mut:#9aa1ad;--card:#1e2127;--line:#343943;--a:#ff7a55;--b:#5aa5ff;--an:#f2b04a;--bn:#4cc790;--n:#ef6a6a;--s:#6f98f0}}
+:root[data-theme="dark"]{--bg:#14161a;--fg:#e8eaed;--mut:#9aa1ad;--card:#1e2127;--line:#343943;--a:#ff7a55;--b:#5aa5ff;--an:#f2b04a;--bn:#4cc790;--n:#ef6a6a;--s:#6f98f0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0}h2{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
+.sub{color:var(--mut);margin:0 0 12px}
+.card{background:var(--card);border-radius:12px;padding:12px;min-width:0}
+.row{display:grid;gap:12px;grid-template-columns:1fr;margin-bottom:12px}
+@media(min-width:860px){.row{grid-template-columns:1.5fr 1fr}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.on{background:var(--fg);color:var(--bg)}
+label{color:var(--mut);display:flex;gap:8px;align-items:center}
+canvas{width:100%;display:block}
+#tm{height:300px}#mt{aspect-ratio:1/1;max-height:380px;margin:0 auto}
+#info{font:13px ui-monospace,Consolas,monospace;color:var(--mut);text-align:center;margin-top:6px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+tr.act td{background:rgba(120,140,200,.22);font-weight:600}
+.bit{display:inline-block;min-width:1.6em;border-radius:4px}
+.note{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>CH3_STEP : 4상 스텝모터 구동 신호</h1>
+<p class="sub">클럭이 올라갈 때마다 STEP_A, STEP_B, STEP_AN, STEP_BN 이 1100 → 0110 → 0011 → 1001 순서로 바뀌고, 코일 2개씩 동시에 통전됩니다 (2상 여자, 풀스텝).</p>
+<div class="ctl">
+ <button id="bp" class="on">⏸ 정지</button>
+ <button id="bs">한 스텝 ▶</button>
+ <button id="br">RESETN = 0 유지</button>
+ <label>속도 <input id="sp" type="range" min="0.5" max="8" step="0.5" value="2"> <span id="sv">2</span> 스텝/초</label>
+</div>
+<div class="row">
+ <section class="card"><h2>타이밍 다이어그램 (오른쪽이 현재)</h2><canvas id="tm"></canvas></section>
+ <section class="card"><h2>모터 단면 (개념도)</h2><canvas id="mt"></canvas><div id="info"></div></section>
+</div>
+<section class="card"><h2>스텝 테이블</h2><div class="tw"><table><thead><tr><th>CNT</th><th>BUFF</th><th>STEP_A</th><th>STEP_B</th><th>STEP_AN</th><th>STEP_BN</th><th>통전 코일</th><th>회전자 위치</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+<p class="note">개념도는 4극 모델이라 1스텝 = 90° 로 그렸습니다. 실제 스텝모터는 회전자·고정자 톱니 때문에 1스텝이 1.8° 같은 작은 각도입니다. 리셋 직후 첫 클럭에서는 CNT가 먼저 증가하므로 첫 출력은 0110 입니다.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SEQ=[12,6,3,9],NM=['STEP_A','STEP_B','STEP_AN','STEP_BN'],CV=['--a','--b','--an','--bn'];
+const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
+let cnt=0,buff=0,rst=false,play=true,rate=2,acc=0,ang=-45,vel=0,target=-45,last=performance.now();
+const hist=Array.from({length:20},()=>({b:0,r:false}));
+const rows=[['A + B','A–B 사이'],['B + AN','B–AN 사이'],['AN + BN','AN–BN 사이'],['BN + A','BN–A 사이']];
+$('tb').innerHTML=rows.map((r,i)=>{const s=SEQ[i].toString(2).padStart(4,'0');
+ return `<tr id="r${i}"><td>${i}</td><td>${s}</td>`+[...s].map((c,k)=>`<td><span class="bit" style="background:${c==='1'?'var('+CV[k]+')':'transparent'};color:${c==='1'?'#fff':'var(--mut)'}">${c}</span></td>`).join('')+`<td>${r[0]}</td><td>${r[1]}</td></tr>`}).join('');
+function tick(){
+ if(rst){buff=0;cnt=0}
+ else{cnt=cnt>=3?0:cnt+1;buff=SEQ[cnt];let a=-45+90*cnt;while(a<target-180)a+=360;while(a>target+180)a-=360;target=a}
+ hist.push({b:buff,r:rst});if(hist.length>80)hist.shift();
+ for(let i=0;i<4;i++)$('r'+i).className=(buff&&i===cnt)?'act':'';
+}
+const ctx={};function fit(){const d=devicePixelRatio||1;['tm','mt'].forEach(id=>{const c=$(id);c.width=c.clientWidth*d;c.height=c.clientHeight*d;ctx[id]=c.getContext('2d');ctx[id].setTransform(d,0,0,d,0,0)})}
+addEventListener('resize',fit);fit();
+function drawTiming(){
+ const cv=$('tm'),g=ctx.tm,w=cv.clientWidth,h=cv.clientHeight;g.clearRect(0,0,w,h);
+ const L=64,R=w-8,top=8,rh=(h-16)/6,Wn=16,H=hist.length,tN=H-1+acc,tS=tN-Wn;
+ const X=t=>L+(t-tS)/Wn*(R-L);
+ g.font='12px ui-monospace,Consolas,monospace';g.textBaseline='middle';
+ g.strokeStyle=C('--line');g.lineWidth=1;g.setLineDash([3,4]);
+ for(let j=Math.ceil(tS);j<=tN;j++){g.beginPath();g.moveTo(X(j),top);g.lineTo(X(j),h-8);g.stroke()}
+ g.setLineDash([]);
+ const names=['CLK','RESETN',...NM],cols=[C('--mut'),C('--mut'),...CV.map(C)];
+ names.forEach((n,r)=>{
+  const y1=top+r*rh+rh*.2,y0=top+r*rh+rh*.8;
+  g.fillStyle=cols[r];g.textAlign='left';g.fillText(n,4,(y1+y0)/2);
+  g.strokeStyle=cols[r];g.lineWidth=2;g.beginPath();
+  if(r===0){
+   const cl=t=>Math.min(tN,Math.max(tS,t));let f=true;
+   const P=(t,l)=>{const x=X(cl(t)),y=l?y1:y0;if(f){g.moveTo(x,y);f=false}else g.lineTo(x,y)};
+   for(let j=Math.floor(tS);j<=Math.ceil(tN);j++){P(j,0);P(j,1);P(j+.5,1);P(j+.5,0);P(j+1,0)}
+   g.stroke();return}
+  const lv=j=>r===1?(hist[j].r?0:1):(hist[j].b>>(5-r))&1;
+  let f=true;
+  for(let j=Math.max(0,Math.floor(tS));j<H;j++){
+   const xs=X(Math.max(j,tS)),xe=X(Math.min(j+1,tN));if(xe<=xs)continue;
+   const l=lv(j),y=l?y1:y0;
+   if(f){g.moveTo(xs,y);f=false}else g.lineTo(xs,y);g.lineTo(xe,y);
+   if(l&&r>1){g.save();g.globalAlpha=.18;g.fillStyle=cols[r];g.fillRect(xs,y1,xe-xs,y0-y1);g.restore()}
+  }
+  g.stroke();
+ });
+ g.strokeStyle=C('--fg');g.lineWidth=1;g.beginPath();g.moveTo(R,top);g.lineTo(R,h-8);g.stroke();
+}
+function drawMotor(){
+ const cv=$('mt'),g=ctx.mt,w=cv.clientWidth,h=cv.clientHeight;g.clearRect(0,0,w,h);
+ const cx=w/2,cy=h/2,R=Math.min(w,h)*.36,rad=Math.PI/180;
+ g.fillStyle=C('--bg');g.strokeStyle=C('--line');g.lineWidth=2;g.beginPath();g.arc(cx,cy,R*.95,0,7);g.fill();g.stroke();
+ const pa=[-90,0,90,180];
+ pa.forEach((a,i)=>{
+  const on=(buff>>(3-i))&1,col=C(CV[i]);
+  g.save();g.translate(cx,cy);g.rotate(a*rad);
+  if(on){g.strokeStyle=col;g.globalAlpha=.55;g.lineWidth=3;g.setLineDash([5,5]);g.beginPath();g.moveTo(R*.52,0);g.lineTo(R*.34,0);g.stroke();g.setLineDash([])}
+  g.globalAlpha=1;g.fillStyle=on?col:C('--card');g.strokeStyle=on?col:C('--line');g.lineWidth=2;
+  g.beginPath();g.roundRect(R*.52,-R*.2,R*.42,R*.4,6);g.fill();g.stroke();
+  g.strokeStyle=on?'#fff':C('--mut');g.lineWidth=1.5;
+  for(let k=1;k<5;k++){const x=R*.52+R*.42*k/5;g.beginPath();g.moveTo(x,-R*.17);g.lineTo(x,R*.17);g.stroke()}
+  g.restore();
+  const lx=cx+Math.cos(a*rad)*R*1.16,ly=cy+Math.sin(a*rad)*R*1.16;
+  g.fillStyle=on?col:C('--mut');g.font='bold 13px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(NM[i].replace('STEP_',''),lx,ly);
+ });
+ g.save();g.translate(cx,cy);g.rotate(ang*rad);const r=R*.34;
+ g.fillStyle=C('--n');g.beginPath();g.arc(0,0,r,-Math.PI/2,Math.PI/2);g.fill();
+ g.fillStyle=C('--s');g.beginPath();g.arc(0,0,r,Math.PI/2,Math.PI*1.5);g.fill();
+ g.fillStyle='#fff';g.font='bold 14px system-ui';g.textAlign='center';g.textBaseline='middle';
+ g.fillText('N',r*.5,0);g.fillText('S',-r*.5,0);g.restore();
+ g.fillStyle=C('--fg');g.beginPath();g.arc(cx,cy,3,0,7);g.fill();
+ $('info').textContent=`CNT=${cnt}  BUFF=${buff.toString(2).padStart(4,'0')}  RESETN=${rst?0:1}  회전각=${Math.round(((ang%360)+360)%360)}°`;
+}
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(play){acc+=dt*rate;while(acc>=1){acc-=1;tick()}}
+ vel+=(120*(target-ang)-12*vel)*dt;ang+=vel*dt;
+ drawTiming();drawMotor();requestAnimationFrame(frame);
+}
+$('bp').onclick=e=>{play=!play;e.target.textContent=play?'⏸ 정지':'▶ 재생';e.target.classList.toggle('on',play)};
+$('bs').onclick=()=>{play=false;$('bp').textContent='▶ 재생';$('bp').classList.remove('on');acc=0;tick()};
+$('br').onclick=e=>{rst=!rst;e.target.classList.toggle('on',rst);e.target.textContent=rst?'RESETN = 0 유지 중 (해제하려면 클릭)':'RESETN = 0 유지'};
+$('sp').oninput=e=>{rate=+e.target.value;$('sv').textContent=rate};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
